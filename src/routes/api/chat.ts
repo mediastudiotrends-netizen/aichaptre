@@ -1,0 +1,30 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { AI_GATEWAY_URL, requireAiKey, pickModel, KID_SYSTEM } from "@/lib/ai-gateway.server";
+
+type Body = { messages: Array<{ role: string; content: unknown }>; childName?: string; age?: number; lang?: string; speed?: string };
+
+export const Route = createFileRoute("/api/chat")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const body = (await request.json()) as Body;
+        if (!Array.isArray(body.messages) || body.messages.length === 0) return new Response("Bad request", { status: 400 });
+        const messages = body.messages.slice(-16).filter((m) => m.role === "user" || m.role === "assistant");
+        const res = await fetch(`${AI_GATEWAY_URL}/chat/completions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${requireAiKey()}` },
+          body: JSON.stringify({
+            model: pickModel(body.speed || "balanced"),
+            stream: true,
+            messages: [{ role: "system", content: KID_SYSTEM(String(body.childName || "friend").slice(0, 40), Number(body.age) || 8, String(body.lang || "ar").slice(0, 5)) }, ...messages],
+          }),
+        });
+        if (!res.ok || !res.body) {
+          console.error("chat gateway error", res.status, await res.text());
+          return new Response("AI unavailable", { status: 502 });
+        }
+        return new Response(res.body, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
+      },
+    },
+  },
+});

@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Parent lock is device-local (src/lib/parent-lock.ts): PBKDF2 password hash + WebAuthn platform credential in localStorage; why: no server round-trip needed for a per-device lock.
+- Translations: base languages in src/lib/i18n.tsx, extra languages and newer keys in src/lib/i18n-more.ts; missing keys fall back to English.
+- Guest mode uses anonymous Cloud sign-in; signing up while a guest upgrades the same account via updateUser so progress is kept.
