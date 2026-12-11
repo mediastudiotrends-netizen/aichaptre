@@ -4,7 +4,12 @@ import { SECURITY_KEYS } from "./i18n-security";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 type BaseLang = "ar" | "en" | "fr" | "es" | "tr" | "de";
-export type Lang = BaseLang | keyof typeof MORE_LANGS | keyof typeof ADDED_LANGS;
+export type Lang =
+  | "ar" | "en" | "fr" | "es" | "tr" | "de"
+  | "it" | "ro" | "ru" | "uk" | "be" | "tg"
+  | "fa" | "ko" | "zh" | "ja"
+  | "zgh" | "kk" | "mn" | "bg" | "vi" | "du" | "po" ;
+
 
 const dict: Record<BaseLang, Record<string, string>> = {
   ar: {
