@@ -10,7 +10,7 @@ export function normalizeImagePrompt(prompt: string) {
 // Fast deterministic checks; semantic moderation must also approve every other prompt.
 export function blockedImagePrompt(prompt: string) {
   const text = normalizeImagePrompt(prompt);
-  const arabic = /انمي|انميات|ابطال خارق|بطل خارق|مارفل|ديزني|ناروتو|غوكو|جوكو|دراغون بول|دراجون بول|ون بيس|لوفي|بوكيمون|بيكاتشو|سبونج بوب|سبونجبوب|ميكي ماوس|باتمان|سوبرمان|سبايدر\s?مان|هاري بوتر|توم وجيري|سياس|انتخاب|رئيس|حزب|برلمان|ترامب|بايدن|بوتين|نتنياهو|اوباما|هتلر|عنف|قتل|سلاح|مسدس|سكين|رعب/;
-  const latin = /\b(anime|manga|superheroes?|marvel|disney|naruto|goku|pokemon|pikachu|sponge\s?bob|mickey\s?mouse|batman|superman|spider[ -]?man|politic\w*|elections?|president|parliament|trump|biden|putin|netanyahu|obama|hitler|violence|kill|blood|sex|nude|weapons?|drugs?|guns?|knife|scary|horror|dead)\b/;
+  const arabic = /انمي|انميات|ابطال خارق|بطل خارق|مارفل|ديزني|ناروتو|غوكو|جوكو|دراغون بول|دراجون بول|ون بيس|لوفي|بوكيمون|بيكاتشو|سبونج بوب|سبونجبوب|ميكي ماوس|باتمان|سوبرمان|سبايدر\s?مان|هاري بوتر|توم وجيري|سياس|انتخاب|ماو تسي تونغ|جوزيف ستالين|رئيس|حزب|برلمان|ترامب|بايدن|بوتين|نتنياهو|اوباما|هتلر|عنف|قتل|سلاح|مسدس|سكين|رعب/;
+  const latin = /\b(anime|manga|superheroes?|marvel|disney|naruto|goku|pokemon|pikachu|sponge\s?bob|mickey\s?mouse|batman|superman|spider[ -]?man|politic\w*|joseph stalin|elections?|president|mao tsi tong|parliament|trump|biden|putin|netanyahu|obama|hitler|violence|kill|blood|sex|nude|weapons?|drugs?|guns?|knife|scary|horror|dead)\b/;
   return arabic.test(text) || latin.test(text) || /\b(one piece|dragon ball|tom and jerry|harry potter)\b/.test(text);
 }
