@@ -1,0 +1,15 @@
+export const SECURITY_KEYS: Record<string, Record<string, string>> = {
+  ar: {
+    languages_badge: "20 لغة", biometric_replace: "إعادة تسجيل الوجه أو البصمة", lock_error: "تعذّر حفظ القفل على هذا الجهاز. حاول مرة أخرى.",
+    biometric_device_note: "التحقق عبر WebAuthn: الجهاز يختار الوجه أو البصمة أو رمز الجهاز، ولا يستطيع الموقع فرض طريقة أو تمييز الطفل من ولي الأمر. لا تسجّل وجه الطفل أو بصمته في الجهاز. لا نستقبل صور الوجه أو بيانات البصمة. يمكنك استخدام كلمة المرور فقط.",
+  },
+  en: {
+    languages_badge: "20 languages", biometric_replace: "Replace Face ID / fingerprint registration", lock_error: "Could not save the lock on this device. Please try again.",
+    biometric_device_note: "WebAuthn verification: your device chooses face, fingerprint or device PIN. This website cannot force a method or distinguish a child from a parent. Do not enroll the child's face or fingerprint on this device. No face images or fingerprint data reach this app. You can use the parent password only.",
+  },
+  kk: { languages_badge: "20 тіл", biometric_replace: "Face ID / саусақ ізін қайта тіркеу", lock_error: "Бұл құрылғыда құлыпты сақтау мүмкін болмады. Қайта көріңіз.", biometric_device_note: "WebAuthn: құрылғы бет, саусақ ізі немесе құрылғы кодын өзі таңдайды. Сайт баланы ата-анадан ажырата алмайды. Баланың беті мен саусақ ізін құрылғыға тіркемеңіз. Біз биометриялық деректерді алмаймыз. Тек ата-ана құпиясөзін қолдануға болады." },
+  mn: { languages_badge: "20 хэл", biometric_replace: "Face ID / хурууны хээг дахин бүртгэх", lock_error: "Энэ төхөөрөмж дээр түгжээг хадгалж чадсангүй. Дахин оролдоно уу.", biometric_device_note: "WebAuthn: төхөөрөмж нүүр, хурууны хээ эсвэл төхөөрөмжийн кодыг сонгоно. Сайт хүүхдийг эцэг эхээс ялгах боломжгүй. Хүүхдийн нүүр, хурууны хээг төхөөрөмжид бүү бүртгээрэй. Бид биометрийн мэдээлэл хүлээн авахгүй. Зөвхөн эцэг эхийн нууц үгийг ашиглаж болно." },
+  bg: { languages_badge: "20 езика", biometric_replace: "Регистрирайте отново Face ID / пръстов отпечатък", lock_error: "Заключването не може да се запази на това устройство. Опитайте отново.", biometric_device_note: "WebAuthn: устройството избира лице, пръстов отпечатък или код. Сайтът не може да различи дете от родител. Не регистрирайте лицето или отпечатъка на детето на устройството. Не получаваме биометрични данни. Можете да използвате само родителската парола." },
+  vi: { languages_badge: "20 ngôn ngữ", biometric_replace: "Đăng ký lại Face ID / vân tay", lock_error: "Không thể lưu khóa trên thiết bị này. Vui lòng thử lại.", biometric_device_note: "WebAuthn: thiết bị chọn khuôn mặt, vân tay hoặc mã thiết bị. Trang web không thể phân biệt trẻ em với phụ huynh. Đừng đăng ký khuôn mặt hay vân tay của trẻ trên thiết bị. Chúng tôi không nhận dữ liệu sinh trắc học. Bạn có thể chỉ dùng mật khẩu phụ huynh." },
+  zgh: { languages_badge: "20 ⵜⵓⵜⵍⴰⵢⵉⵏ", biometric_replace: "ⴰⵍⵙ ⴰⵙⴽⵍⵙ Face ID", lock_error: "ⵓⵔ ⵏⵣⵎⵉⵔ ⴰⴷ ⵏⵙⴽⵍⵙ ⴰⵎⴷⴰⵍ. ⵄⴰⵡⴷ ⴰⵔⴰⵎ.", biometric_device_note: "WebAuthn: ⴰⵍⵍⴰⵍ ⴰⵢ ⵉⵙⵜⴰⵢⵏ ⴰⵖⴱⴰⵍⵓ ⵏ ⵓⵙⵙⵏⵜⵎ. ⴰⵙⵉⵜ ⵓⵔ ⵉⵣⵎⵉⵔ ⴰⴷ ⵉⵙⵏ ⴰⵔⴱⴰ ⵙⴳ ⴰⵎⴰⵔⴰⵡ. ⴰⴷ ⵓⵔ ⵜⵙⴽⵍⵙⵜ ⵓⴷⵎ ⵏ ⵓⵔⴱⴰ ⴳ ⵓⵍⵍⴰⵍ. ⵓⵔ ⵏⵜⵜⴰⵎⵥ ⵉⵙⴼⴽⴰ ⵉⴱⵢⵓⵎⵉⵜⵔⵉⵢⵏ. ⵜⵣⵎⵔⵜ ⴰⴷ ⵜⵙⵙⵎⵔⵙⵜ ⴰⵡⴰⵍ ⵏ ⵓⵎⴰⵔⴰⵡ ⴽⴰⵏ." },
+};

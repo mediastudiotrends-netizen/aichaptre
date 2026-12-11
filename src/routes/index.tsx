@@ -59,7 +59,7 @@ function Landing() {
             </div>
             <div className="mt-6 flex items-center justify-center gap-4 text-xs text-muted-foreground md:justify-start">
               <span className="flex items-center gap-1"><Shield className="h-3 w-3" /> COPPA-friendly</span>
-              <span className="flex items-center gap-1"><Globe className="h-3 w-3" /> 6 languages</span>
+              <span className="flex items-center gap-1"><Globe className="h-3 w-3" /> {t("languages_badge")}</span>
             </div>
           </div>
           <div className="relative flex justify-center">

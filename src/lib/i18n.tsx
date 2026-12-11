@@ -1,8 +1,10 @@
 import { MORE_LANGS, NEW_KEYS } from "./i18n-more";
+import { ADDED_LANGS } from "./i18n-added";
+import { SECURITY_KEYS } from "./i18n-security";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 type BaseLang = "ar" | "en" | "fr" | "es" | "tr" | "de";
-export type Lang = BaseLang | keyof typeof MORE_LANGS;
+export type Lang = BaseLang | keyof typeof MORE_LANGS | keyof typeof ADDED_LANGS;
 
 const dict: Record<BaseLang, Record<string, string>> = {
   ar: {
@@ -409,7 +411,8 @@ const extra3: Record<BaseLang, Record<string, string>> = {
 for (const k of Object.keys(extra3) as BaseLang[]) Object.assign(dict[k], extra3[k]);
 
 for (const k of Object.keys(NEW_KEYS) as BaseLang[]) Object.assign(dict[k], NEW_KEYS[k]);
-const all: Record<Lang, Record<string, string>> = { ...dict, ...MORE_LANGS };
+const all: Record<Lang, Record<string, string>> = { ...dict, ...MORE_LANGS, ...ADDED_LANGS };
+for (const code of Object.keys(all) as Lang[]) Object.assign(all[code], SECURITY_KEYS[code] ?? {});
 export const RTL_LANGS: Lang[] = ["ar", "fa"];
 
 // Translate outside React (error/404 screens rendered above the provider).
@@ -472,4 +475,9 @@ export const LANGS: { code: Lang; label: string }[] = [
   { code: "ko", label: "한국어" },
   { code: "zh", label: "中文" },
   { code: "ja", label: "日本語" },
+  { code: "zgh", label: "ⵜⴰⵎⴰⵣⵉⵖⵜ" },
+  { code: "kk", label: "Қазақша" },
+  { code: "mn", label: "Монгол" },
+  { code: "bg", label: "Български" },
+  { code: "vi", label: "Tiếng Việt" },
 ];

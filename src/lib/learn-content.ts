@@ -219,6 +219,7 @@ export function getTopics(lang: Lang): Topic[] {
 const LANG_NAME: Record<Lang, string> = {
   ar: "العربية", en: "English", fr: "français", es: "español", tr: "Türkçe", de: "Deutsch",
   it: "italiano", ro: "română", ru: "русский", uk: "українська", be: "беларуская", tg: "тоҷикӣ", fa: "فارسی", ko: "한국어", zh: "简体中文", ja: "日本語",
+  zgh: "Standard Moroccan Amazigh (Tifinagh script)", kk: "қазақша", mn: "монгол", bg: "български", vi: "Tiếng Việt",
 };
 
 export function learnPrompt(lang: Lang, title: string) {

@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { Sparkles, Loader2, Download } from "lucide-react";
-import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { IMAGE_REFUSAL, blockedImagePrompt } from "@/lib/image-policy";
 import { addPoints } from "@/lib/rewards";
 
 export const Route = createFileRoute("/_authenticated/create-image")({
@@ -22,8 +23,11 @@ function CreateImage() {
     if (!prompt.trim()) return;
     setLoading(true); setImage(null); setNote(null);
     try {
+      if (blockedImagePrompt(prompt)) { setNote(IMAGE_REFUSAL); return; }
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { setNote(t("signin")); return; }
       const res = await fetch("/api/image", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ prompt }),
       });
       const data = await res.json().catch(() => ({}));

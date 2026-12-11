@@ -33,3 +33,6 @@ use the editor.
 - Parent lock is device-local (src/lib/parent-lock.ts): PBKDF2 password hash + WebAuthn platform credential in localStorage; why: no server round-trip needed for a per-device lock.
 - Translations: base languages in src/lib/i18n.tsx, extra languages and newer keys in src/lib/i18n-more.ts; missing keys fall back to English.
 - Guest mode uses anonymous Cloud sign-in; signing up while a guest upgrades the same account via updateUser so progress is kept.
+- Image policy uses shared deterministic checks plus fail-closed server semantic moderation before generation; authenticate callers so anonymous outside requests cannot spend app credits.
+- Parent WebAuthn stores only credential ID and SPKI public key locally and verifies signature, challenge, origin, RP hash and user presence/verification; never claim the website can select a biometric modality or identify the parent.
+- Additional locale dictionaries live in src/lib/i18n-added.ts and security copy in src/lib/i18n-security.ts; keep existing locales intact when adding a language.

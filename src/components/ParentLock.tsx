@@ -16,6 +16,7 @@ export function ParentLock({ children }: { children: ReactNode }) {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setHasPw(L.hasPassword());
@@ -28,6 +29,9 @@ export function ParentLock({ children }: { children: ReactNode }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
     if (!hasPw) {
       if (pw.length < L.MIN_PASSWORD) return setError(t("password_too_short"));
       if (pw !== pw2) return setError(t("passwords_mismatch"));
@@ -38,12 +42,17 @@ export function ParentLock({ children }: { children: ReactNode }) {
     }
     if (await L.checkPassword(pw)) open();
     else { setError(t("wrong_pin")); setPw(""); }
+    } catch { setError(t("lock_error")); }
+    finally { setBusy(false); }
   };
 
   const useBio = async () => {
+    if (busy) return;
+    setBusy(true);
     setError("");
     if (await L.verifyBiometric()) open();
     else setError(t("biometric_failed"));
+    setBusy(false);
   };
 
   if (!ready) return null;
@@ -77,13 +86,13 @@ export function ParentLock({ children }: { children: ReactNode }) {
             <input type="password" autoComplete="new-password" aria-label={t("confirm_password")} placeholder={t("confirm_password")} value={pw2} onChange={(e) => { setPw2(e.target.value); setError(""); }} className={inputCls} />
           )}
           {error && <div className="text-sm font-semibold text-destructive">{error}</div>}
-          <button type="submit" className="w-full rounded-full bg-primary py-3 font-bold text-primary-foreground shadow-glow">
+          <button type="submit" disabled={busy} className="w-full rounded-full bg-primary py-3 font-bold text-primary-foreground shadow-glow disabled:opacity-50">
             {hasPw ? t("unlock") : t("save")}
           </button>
         </form>
 
         {hasPw && bio && (
-          <button onClick={useBio} className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border-2 py-2.5 font-semibold hover:bg-muted">
+          <button onClick={useBio} disabled={busy} className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border-2 py-2.5 font-semibold hover:bg-muted disabled:opacity-50">
             <ScanFace className="h-5 w-5" /> <Fingerprint className="h-5 w-5" /> {t("use_biometric")}
           </button>
         )}
@@ -103,28 +112,43 @@ function SecurityPanel({ bio, setBio }: { bio: boolean; setBio: (b: boolean) => 
   const [next2, setNext2] = useState("");
   const [bioPw, setBioPw] = useState("");
   const [supported, setSupported] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => { L.biometricSupported().then(setSupported); }, []);
 
   const change = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
     if (!(await L.checkPassword(cur))) return toast.error(t("wrong_pin"));
     if (next.length < L.MIN_PASSWORD) return toast.error(t("password_too_short"));
     if (next !== next2) return toast.error(t("passwords_mismatch"));
     await L.setPassword(next);
     setCur(""); setNext(""); setNext2("");
     toast.success(t("password_changed"));
+    } catch { toast.error(t("lock_error")); }
+    finally { setBusy(false); }
   };
 
   const enableBio = async () => {
-    if (!(await L.checkPassword(bioPw))) return toast.error(t("wrong_pin"));
+    if (busy) return;
+    setBusy(true);
     try {
-      await L.registerBiometric(t("parent_dashboard"));
+      if (!(await L.checkPassword(bioPw))) return toast.error(t("wrong_pin"));
+      await L.registerBiometric(t("parent_dashboard"), bioPw);
       setBio(true); setBioPw("");
       toast.success(t("biometric_enabled"));
     } catch {
       toast.error(t("biometric_failed"));
-    }
+    } finally { setBusy(false); }
+  };
+
+  const disableBio = async () => {
+    if (busy) return;
+    if (!(await L.checkPassword(bioPw))) return toast.error(t("wrong_pin"));
+    L.removeBiometric(); setBio(false); setBioPw("");
+    toast.success(t("biometric_disable"));
   };
 
   return (
@@ -136,26 +160,26 @@ function SecurityPanel({ bio, setBio }: { bio: boolean; setBio: (b: boolean) => 
           <input type="password" autoComplete="current-password" aria-label={t("current_password")} placeholder={t("current_password")} value={cur} onChange={(e) => setCur(e.target.value)} className={inputCls} />
           <input type="password" autoComplete="new-password" aria-label={t("new_password")} placeholder={t("new_password")} value={next} onChange={(e) => setNext(e.target.value)} className={inputCls} />
           <input type="password" autoComplete="new-password" aria-label={t("confirm_password")} placeholder={t("confirm_password")} value={next2} onChange={(e) => setNext2(e.target.value)} className={inputCls} />
-          <button type="submit" className="w-full rounded-full bg-primary py-2.5 font-bold text-primary-foreground">{t("save")}</button>
+          <button type="submit" disabled={busy} className="w-full rounded-full bg-primary py-2.5 font-bold text-primary-foreground disabled:opacity-50">{t("save")}</button>
         </form>
 
         <div className="space-y-2 rounded-3xl border bg-card p-5">
           <div className="mb-1 flex items-center gap-2 font-bold"><ScanFace className="h-4 w-4" /><Fingerprint className="h-4 w-4" /> {t("biometric_setup")}</div>
           {supported === false ? (
-            <p className="text-sm text-muted-foreground">{t("biometric_unsupported")}</p>
-          ) : bio ? (
             <>
-              <p className="text-sm font-semibold text-primary">{t("biometric_enabled")}</p>
-              <button onClick={() => { L.removeBiometric(); setBio(false); }} className="w-full rounded-full border py-2.5 font-semibold hover:bg-destructive/10 hover:text-destructive">{t("biometric_disable")}</button>
+              <p className="text-sm text-muted-foreground">{t("biometric_unsupported")}</p>
+              {bio && <input type="password" autoComplete="current-password" aria-label={t("biometric_confirm_pw")} placeholder={t("pin")} value={bioPw} onChange={e => setBioPw(e.target.value)} className={inputCls} />}
             </>
           ) : (
             <>
+              {bio && <p className="text-sm font-semibold text-primary">{t("biometric_enabled")}</p>}
               <p className="text-xs text-muted-foreground">{t("biometric_confirm_pw")}</p>
-              <input type="password" autoComplete="current-password" aria-label={t("pin")} placeholder={t("pin")} value={bioPw} onChange={(e) => setBioPw(e.target.value)} className={inputCls} />
-              <button onClick={enableBio} className="w-full rounded-full bg-primary py-2.5 font-bold text-primary-foreground">{t("biometric_enable")}</button>
+              <input type="password" autoComplete="current-password" aria-label={t("biometric_confirm_pw")} placeholder={t("pin")} value={bioPw} onChange={(e) => setBioPw(e.target.value)} className={inputCls} />
+              <button onClick={enableBio} disabled={busy || !bioPw || supported !== true} className="w-full rounded-full bg-primary py-2.5 font-bold text-primary-foreground disabled:opacity-50">{t(bio ? "biometric_replace" : "biometric_enable")}</button>
             </>
           )}
-          <p className="rounded-2xl bg-muted/40 p-3 text-xs text-muted-foreground">{t("biometric_parent_only")}</p>
+          {bio && <button onClick={disableBio} disabled={busy || !bioPw} className="w-full rounded-full border py-2.5 font-semibold disabled:opacity-50">{t("biometric_disable")}</button>}
+          <p className="rounded-2xl bg-muted/40 p-3 text-xs text-muted-foreground">{t("biometric_device_note")}</p>
         </div>
       </div>
     </div>
