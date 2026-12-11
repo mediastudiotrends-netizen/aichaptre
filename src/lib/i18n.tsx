@@ -8,7 +8,7 @@ export type Lang =
   | "ar" | "en" | "fr" | "es" | "tr" | "de"
   | "it" | "ro" | "ru" | "uk" | "be" | "tg"
   | "fa" | "ko" | "zh" | "ja"
-  | "zgh" | "kk" | "mn" | "bg" | "vi" | "du" | "por" ;
+  | "zgh" | "kk" | "mn" | "bg" | "vi" ;
 
 
 const dict: Record<BaseLang, Record<string, string>> = {
