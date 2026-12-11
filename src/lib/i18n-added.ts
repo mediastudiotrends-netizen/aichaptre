@@ -4,8 +4,6 @@ export const ADDED_LANGS: Record<string, Record<string, string>> = {
   mn: {},
   bg: {},
   vi: {},
-  du: {},
-  por: {},
 };
 
 
