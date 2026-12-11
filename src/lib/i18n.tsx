@@ -416,7 +416,7 @@ const extra3: Record<BaseLang, Record<string, string>> = {
 for (const k of Object.keys(extra3) as BaseLang[]) Object.assign(dict[k], extra3[k]);
 
 for (const k of Object.keys(NEW_KEYS) as BaseLang[]) Object.assign(dict[k], NEW_KEYS[k]);
-const all: Record<Lang, Record<string, string>> = { ...dict, ...MORE_LANGS, ...ADDED_LANGS };
+const all: Record<string, Record<string, string>> = { ...dict, ...MORE_LANGS, ...ADDED_LANGS };
 for (const code of Object.keys(all) as Lang[]) Object.assign(all[code], SECURITY_KEYS[code] ?? {});
 export const RTL_LANGS: Lang[] = ["ar", "fa"];
 
