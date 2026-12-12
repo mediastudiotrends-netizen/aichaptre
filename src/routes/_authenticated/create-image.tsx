@@ -23,7 +23,7 @@ function CreateImage() {
     if (!prompt.trim()) return;
     setLoading(true); setImage(null); setNote(null);
     try {
-      if (blockedImagePrompt(prompt)) { setNote(IMAGE_REFUSAL); return; }
+      if (blockedImagePrompt(prompt)) { setNote(t("cat_refusal"); return; }
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { setNote(t("signin")); return; }
       const res = await fetch("/api/image", {
@@ -31,10 +31,15 @@ function CreateImage() {
         body: JSON.stringify({ prompt }),
       });
       const data = await res.json().catch(() => ({}));
-      if (data.blocked || !data.image) {
+            if (data.blocked) {
+        setNote(t("cat_refusal"));
+        return;
+      }
+      if (!data.image) {
         setNote(data.message || t("image_retry_note"));
         return;
       }
+
       setImage(data.image);
       await addPoints(5);
     } catch {
