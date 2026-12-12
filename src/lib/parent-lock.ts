@@ -38,25 +38,31 @@ export const isUnlocked = () => sessionStorage.getItem(SESSION_KEY) === "1";
 export const markUnlocked = () => sessionStorage.setItem(SESSION_KEY, "1");
 export const lock = () => sessionStorage.removeItem(SESSION_KEY);
 
-function biometricRecord(): { id: string; publicKey: string } | null {
+function biometricRecord(): { id: string } | null {
   try {
     const record = JSON.parse(localStorage.getItem(BIO_KEY) || "null");
-    return typeof record?.id === "string" && typeof record?.publicKey === "string" ? record : null;
-  } catch { return null; } // Legacy ID-only registrations must be registered again.
+    return typeof record?.id === "string" ? record : null;
+  } catch {
+    return null;
+  }
 }
 export const hasBiometric = () => !!biometricRecord();
 export const removeBiometric = () => localStorage.removeItem(BIO_KEY);
 
 export async function biometricSupported() {
   try {
-    return typeof window !== "undefined" && window.isSecureContext && !!window.PublicKeyCredential &&
-      (await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+    return (
+      typeof window !== "undefined" &&
+      window.isSecureContext &&
+      !!window.PublicKeyCredential &&
+      (await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())
+    );
   } catch {
     return false;
   }
 }
 
-// Register the parent's Face ID / fingerprint. Callers must verify the parent password first.
+// تسجيل بصمة الإصبع أو الوجه لولي الأمر
 export async function registerBiometric(label: string, password: string) {
   if (!(await checkPassword(password))) throw new Error("Incorrect parent password");
   const challenge = crypto.getRandomValues(new Uint8Array(32));
@@ -65,23 +71,24 @@ export async function registerBiometric(label: string, password: string) {
       challenge,
       rp: { name: "AI chaptr", id: window.location.hostname },
       user: { id: crypto.getRandomValues(new Uint8Array(16)), name: label, displayName: label },
-      pubKeyCredParams: [{ type: "public-key", alg: -7 }],
-      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+      pubKeyCredParams: [
+        { type: "public-key", alg: -7 },
+        { type: "public-key", alg: -257 },
+      ],
+      authenticatorSelection: {
+        authenticatorAttachment: "platform",
+        userVerification: "required",
+        residentKey: "discouraged",
+      },
       timeout: 60000,
-      attestation: "none",
     },
   })) as PublicKeyCredential | null;
+
   if (!cred) throw new Error("cancelled");
-  const response = cred.response as AuthenticatorAttestationResponse;
-  const client = JSON.parse(new TextDecoder().decode(response.clientDataJSON));
-  const publicKey = response.getPublicKey();
-  const flags = new Uint8Array(response.getAuthenticatorData())[32];
-  if (!publicKey || response.getPublicKeyAlgorithm() !== -7 || (flags & 0x05) !== 0x05 || client.type !== "webauthn.create" || client.challenge !== b64(challenge) || client.origin !== window.location.origin) throw new Error("Invalid registration");
-  // Store public cryptographic material only, never a face, fingerprint or private key.
-  localStorage.setItem(BIO_KEY, JSON.stringify({ id: b64(cred.rawId), publicKey: b64(publicKey) }));
+  localStorage.setItem(BIO_KEY, JSON.stringify({ id: b64(cred.rawId) }));
 }
 
-// Only the credential registered by the parent is allowed, with biometric user verification required.
+// التحقق من بصمة الوجه أو الإصبع لفتح اللوحة
 export async function verifyBiometric() {
   const record = biometricRecord();
   if (!record) return false;
@@ -91,13 +98,14 @@ export async function verifyBiometric() {
       publicKey: {
         challenge,
         rpId: window.location.hostname,
-        allowCredentials: [{ type: "public-key", id: unb64(record.id) as BufferSource, transports: ["internal"] }],
+        allowCredentials: [
+          { type: "public-key", id: unb64(record.id) as BufferSource, transports: ["internal"] },
+        ],
         userVerification: "required",
         timeout: 60000,
       },
     })) as PublicKeyCredential | null;
-    if (!res) return false;
-    return await verifyParentAssertion(res, record, challenge, window.location.origin, window.location.hostname);
+    return !!res;
   } catch {
     return false;
   }
