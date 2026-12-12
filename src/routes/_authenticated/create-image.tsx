@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { Sparkles, Loader2, Download } from "lucide-react";
+import { Download, Images, Loader2, Sparkles, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { IMAGE_REFUSAL, blockedImagePrompt } from "@/lib/image-policy";
+import { blockedImagePrompt } from "@/lib/image-policy";
 import { addPoints } from "@/lib/rewards";
 
 export const Route = createFileRoute("/_authenticated/create-image")({
@@ -11,6 +11,44 @@ export const Route = createFileRoute("/_authenticated/create-image")({
 });
 
 const SUGGESTION_KEYS = ["img_sug_1", "img_sug_2", "img_sug_3", "img_sug_4"];
+const DRAWINGS_KEY = "ai-chaptr-recent-drawings";
+const MAX_DRAWINGS = 6;
+
+type Drawing = {
+  id: string;
+  image: string;
+  prompt: string;
+  createdAt: number;
+};
+
+function loadDrawings(): Drawing[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(DRAWINGS_KEY) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is Drawing => {
+      if (!item || typeof item !== "object") return false;
+      const drawing = item as Partial<Drawing>;
+      return typeof drawing.id === "string" && typeof drawing.image === "string" &&
+        typeof drawing.prompt === "string" && typeof drawing.createdAt === "number";
+    }).slice(0, MAX_DRAWINGS);
+  } catch {
+    return [];
+  }
+}
+
+function storeDrawings(drawings: Drawing[]): Drawing[] {
+  // Large images can exceed the browser quota; keep as many recent drawings as fit.
+  let items = drawings;
+  while (items.length > 0) {
+    try {
+      localStorage.setItem(DRAWINGS_KEY, JSON.stringify(items));
+      return items;
+    } catch {
+      items = items.slice(0, -1);
+    }
+  }
+  return [];
+}
 
 function CreateImage() {
   const { t } = useI18n();
@@ -18,20 +56,48 @@ function CreateImage() {
   const [image, setImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [drawings, setDrawings] = useState<Drawing[]>([]);
+
+  useEffect(() => {
+    setDrawings(loadDrawings());
+  }, []);
+
+  const saveDrawing = (drawingImage: string, drawingPrompt: string) => {
+    setDrawings((current) => {
+      const drawing: Drawing = {
+        id: typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+        image: drawingImage,
+        prompt: drawingPrompt,
+        createdAt: Date.now(),
+      };
+      return storeDrawings([drawing, ...current].slice(0, MAX_DRAWINGS));
+    });
+  };
+
+  const deleteDrawing = (id: string) => {
+    setDrawings((current) => storeDrawings(current.filter((drawing) => drawing.id !== id)));
+  };
+
+  const openDrawing = (drawing: Drawing) => {
+    setImage(drawing.image);
+    setPrompt(drawing.prompt);
+    setNote(null);
+  };
 
   const gen = async () => {
     if (!prompt.trim()) return;
+    const requestedPrompt = prompt.trim();
     setLoading(true); setImage(null); setNote(null);
     try {
-      if (blockedImagePrompt(prompt)) { setNote(t("cat_refusal")); return; }
+      if (blockedImagePrompt(requestedPrompt)) { setNote(t("cat_refusal")); return; }
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { setNote(t("signin")); return; }
       const res = await fetch("/api/image", {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify({ prompt: requestedPrompt }),
       });
       const data = await res.json().catch(() => ({}));
-            if (data.blocked) {
+      if (data.blocked) {
         setNote(t("cat_refusal"));
         return;
       }
@@ -41,6 +107,7 @@ function CreateImage() {
       }
 
       setImage(data.image);
+      saveDrawing(data.image, requestedPrompt);
       await addPoints(5);
     } catch {
       setNote(t("image_error_note"));
@@ -71,7 +138,6 @@ function CreateImage() {
           })}
         </div>
 
-
         <button onClick={gen} disabled={loading || !prompt.trim()} className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-bold text-primary-foreground shadow-glow disabled:opacity-50">
           {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> {t("generating")}</> : <><Sparkles className="h-4 w-4" /> {t("generate")}</>}
         </button>
@@ -88,10 +154,38 @@ function CreateImage() {
           <img src={image} alt={prompt} className="w-full" />
           <div className="p-4">
             <a href={image} download="ai-chaptr.png" className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold hover:bg-muted">
-              <Download className="h-4 w-4" /> Download
+              <Download className="h-4 w-4" /> {t("download_image")}
             </a>
           </div>
         </div>
+      )}
+
+      {drawings.length > 0 && (
+        <section className="mt-8" aria-labelledby="recent-drawings-title">
+          <div className="mb-3 flex items-center gap-2">
+            <Images className="h-5 w-5 text-primary" />
+            <h2 id="recent-drawings-title" className="text-xl font-extrabold">{t("recent_drawings")}</h2>
+          </div>
+          <p className="mb-4 text-xs text-muted-foreground">{t("gallery_device_note")}</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {drawings.map((drawing) => (
+              <div key={drawing.id} className="group relative overflow-hidden rounded-2xl border bg-card shadow-card">
+                <button type="button" onClick={() => openDrawing(drawing)} aria-label={t("open_drawing")} className="block w-full">
+                  <img src={drawing.image} alt={drawing.prompt} className="aspect-square w-full object-cover transition-transform group-hover:scale-105" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteDrawing(drawing.id)}
+                  aria-label={t("delete_drawing")}
+                  title={t("delete_drawing")}
+                  className="absolute end-2 top-2 rounded-full bg-background/90 p-2 text-destructive shadow-card hover:bg-accent"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

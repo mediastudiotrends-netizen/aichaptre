@@ -56,6 +56,9 @@ const dict: Record<BaseLang, Record<string, string>> = {
     not_enough_points: "تحتاج نقاطاً أكثر", badges: "أوسمتك", earn_more: "اربح نقاطاً أكثر",
     reward_bonus_15: "+15 دقيقة إضافية", reward_bonus_30: "+30 دقيقة إضافية", reward_unlock_dog: "افتح لعبة Dog nono",
     badge_first_points: "أول نقطة", badge_explorer: "مستكشف", badge_star: "نجم اليوم", badge_champion: "بطل المكافآت",
+    recent_drawings: "آخر رسوماتي", download_image: "حفظ الصورة في جهازي",
+    delete_drawing: "حذف الرسمة", open_drawing: "فتح الرسمة",
+    gallery_device_note: "تُحفظ آخر 6 رسومات على هذا الجهاز فقط.",
   },
   en: {
     app_name: "AI chaptr", tagline: "The safe AI platform for kids",
@@ -99,6 +102,9 @@ const dict: Record<BaseLang, Record<string, string>> = {
     not_enough_points: "You need more points", badges: "Your badges", earn_more: "Earn more points",
     reward_bonus_15: "+15 bonus minutes", reward_bonus_30: "+30 bonus minutes", reward_unlock_dog: "Unlock Dog nono",
     badge_first_points: "First point", badge_explorer: "Explorer", badge_star: "Star of the day", badge_champion: "Reward champion",
+    recent_drawings: "My recent drawings", download_image: "Save image to my device",
+    delete_drawing: "Delete drawing", open_drawing: "Open drawing",
+    gallery_device_note: "Your latest 6 drawings are saved on this device only.",
   },
   fr: {
     app_name: "AI chaptr", tagline: "La plateforme IA sûre pour enfants", hero_desc: "Discute avec Benson, crée des images, apprends et gagne des récompenses",
