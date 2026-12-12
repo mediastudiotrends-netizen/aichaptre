@@ -23,7 +23,7 @@ function CreateImage() {
     if (!prompt.trim()) return;
     setLoading(true); setImage(null); setNote(null);
     try {
-      if (blockedImagePrompt(prompt)) { setNote(t("cat_refusal"); return; }
+      if (blockedImagePrompt(prompt)) { setNote(t("cat_refusal")); return; }
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { setNote(t("signin")); return; }
       const res = await fetch("/api/image", {
