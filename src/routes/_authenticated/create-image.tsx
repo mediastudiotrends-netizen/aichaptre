@@ -39,15 +39,15 @@ function loadDrawings(): Drawing[] {
 function storeDrawings(drawings: Drawing[]): Drawing[] {
   // Large images can exceed the browser quota; keep as many recent drawings as fit.
   let items = drawings;
-  while (items.length > 0) {
+  while (true) {
     try {
       localStorage.setItem(DRAWINGS_KEY, JSON.stringify(items));
       return items;
     } catch {
+      if (items.length === 0) return [];
       items = items.slice(0, -1);
     }
   }
-  return [];
 }
 
 function CreateImage() {

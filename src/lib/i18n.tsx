@@ -1,6 +1,6 @@
 import { MORE_LANGS, NEW_KEYS } from "./i18n-more";
 import { ADDED_LANGS } from "./i18n-added";
-import { SECURITY_KEYS } from "./i18n-security";
+import { GALLERY_KEYS, SECURITY_KEYS } from "./i18n-security";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 type BaseLang = "ar" | "en" | "fr" | "es" | "tr" | "de";
@@ -423,7 +423,7 @@ for (const k of Object.keys(extra3) as BaseLang[]) Object.assign(dict[k], extra3
 
 for (const k of Object.keys(NEW_KEYS) as BaseLang[]) Object.assign(dict[k], NEW_KEYS[k]);
 const all: Record<string, Record<string, string>> = { ...dict, ...MORE_LANGS, ...ADDED_LANGS };
-for (const code of Object.keys(all) as Lang[]) Object.assign(all[code], SECURITY_KEYS[code] ?? {});
+for (const code of Object.keys(all) as Lang[]) Object.assign(all[code], SECURITY_KEYS[code] ?? {}, GALLERY_KEYS[code] ?? {});
 export const RTL_LANGS: Lang[] = ["ar", "fa"];
 
 // Translate outside React (error/404 screens rendered above the provider).
