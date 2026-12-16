@@ -110,3 +110,10 @@ export async function verifyBiometric() {
     return false;
   }
 }
+// إدارة التعرف على الوجه محلياً
+const FACE_KEY = "aic_parent_face";
+
+export const hasFaceId = () => !!localStorage.getItem(FACE_KEY);
+export const removeFaceId = () => localStorage.removeItem(FACE_KEY);
+export const saveFaceId = (data: string) => localStorage.setItem(FACE_KEY, data);
+export const getFaceId = () => localStorage.getItem(FACE_KEY);
