@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
-import { Gamepad2, Lock, Trophy, Dog, Worm, Timer, Play } from "lucide-react";
+import { Gamepad2, Lock, Trophy, Dog, Worm, Timer, Play, Cat } from "lucide-react";
 import { toast } from "sonner";
 import { getRewards, spendPoints, addBonusMinutes, subscribeRewards } from "@/lib/rewards";
 
@@ -11,6 +11,7 @@ export const Route = createFileRoute("/_authenticated/games/")({
 });
 
 const GAMES = [
+  { key: "benson-life", nameKey: "benson_life", Icon: Cat, cost: 40, to: "/games/benson-life" as const },
   { key: "dog-nono", nameKey: "dog_nono", Icon: Dog, cost: 20, to: "/games/dog-nono" as const },
   { key: "taaban", nameKey: "taaban", Icon: Worm, cost: 50, to: "/games/taaban" as const },
   { key: "bonus-time", nameKey: "bonus_30_min", Icon: Timer, cost: 30, to: null },
@@ -68,7 +69,9 @@ function Games() {
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <Ico className="h-9 w-9" />
               </div>
-              <div className="mt-3 text-lg font-extrabold">{g.key === "dog-nono" ? "Dog nono" : t(g.nameKey)}</div>
+              <div className="mt-3 text-lg font-extrabold">
+                {g.key === "benson-life" ? "حياة بنسون / Benson's Life" : g.key === "dog-nono" ? "Dog nono" : t(g.nameKey)}
+              </div>
               <div className="mt-1 text-xs text-muted-foreground">{g.cost} {t("points")}</div>
               {isUnlocked && g.to ? (
                 <Link to={g.to} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-glow">
