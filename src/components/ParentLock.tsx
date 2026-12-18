@@ -98,11 +98,7 @@ export function ParentLock({
         toast.error(t("biometric_unsupported") || "جهازك لا يدعم المصادقة البيومترية");
         return;
       }
-
-      if (!L.hasBiometric(accountId)) {
-        if (!pw) {
-          toast.error(t("pin_required") || "يرجى إدخال كلمة المرور لتسجيل البصمة أو الوجه");
-          return;
+      
         }
         const ok = await L.checkPassword(pw, accountId);
         if (!ok) {
