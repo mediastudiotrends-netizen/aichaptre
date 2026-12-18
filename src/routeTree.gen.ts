@@ -24,6 +24,7 @@ import { Route as ApiTtsRouteImport } from './routes/api/tts'
 import { Route as AuthenticatedChatIndexRouteImport } from './routes/_authenticated/chat.index'
 import { Route as AuthenticatedChatIdRouteImport } from './routes/_authenticated/chat.$id'
 import { Route as AuthenticatedGamesIndexRouteImport } from './routes/_authenticated/games.index'
+import { Route as AuthenticatedGamesBensonLifeRouteImport } from './routes/_authenticated/games.benson-life'
 import { Route as AuthenticatedGamesDogNonoRouteImport } from './routes/_authenticated/games.dog-nono'
 import { Route as AuthenticatedGamesTaabanRouteImport } from './routes/_authenticated/games.taaban'
 
@@ -102,6 +103,12 @@ const AuthenticatedGamesIndexRoute = AuthenticatedGamesIndexRouteImport.update({
   path: '/games/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGamesBensonLifeRoute =
+  AuthenticatedGamesBensonLifeRouteImport.update({
+    id: '/games/benson-life',
+    path: '/games/benson-life',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGamesDogNonoRoute =
   AuthenticatedGamesDogNonoRouteImport.update({
     id: '/games/dog-nono',
@@ -128,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/api/image': typeof ApiImageRoute
   '/api/tts': typeof ApiTtsRoute
   '/chat/$id': typeof AuthenticatedChatIdRoute
+  '/games/benson-life': typeof AuthenticatedGamesBensonLifeRoute
   '/games/dog-nono': typeof AuthenticatedGamesDogNonoRoute
   '/games/taaban': typeof AuthenticatedGamesTaabanRoute
   '/chat/': typeof AuthenticatedChatIndexRoute
@@ -146,6 +154,7 @@ export interface FileRoutesByTo {
   '/api/image': typeof ApiImageRoute
   '/api/tts': typeof ApiTtsRoute
   '/chat/$id': typeof AuthenticatedChatIdRoute
+  '/games/benson-life': typeof AuthenticatedGamesBensonLifeRoute
   '/games/dog-nono': typeof AuthenticatedGamesDogNonoRoute
   '/games/taaban': typeof AuthenticatedGamesTaabanRoute
   '/chat': typeof AuthenticatedChatIndexRoute
@@ -166,6 +175,7 @@ export interface FileRoutesById {
   '/api/image': typeof ApiImageRoute
   '/api/tts': typeof ApiTtsRoute
   '/_authenticated/chat/$id': typeof AuthenticatedChatIdRoute
+  '/_authenticated/games/benson-life': typeof AuthenticatedGamesBensonLifeRoute
   '/_authenticated/games/dog-nono': typeof AuthenticatedGamesDogNonoRoute
   '/_authenticated/games/taaban': typeof AuthenticatedGamesTaabanRoute
   '/_authenticated/chat/': typeof AuthenticatedChatIndexRoute
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/api/image'
     | '/api/tts'
     | '/chat/$id'
+    | '/games/benson-life'
     | '/games/dog-nono'
     | '/games/taaban'
     | '/chat/'
@@ -204,6 +215,7 @@ export interface FileRouteTypes {
     | '/api/image'
     | '/api/tts'
     | '/chat/$id'
+    | '/games/benson-life'
     | '/games/dog-nono'
     | '/games/taaban'
     | '/chat'
@@ -223,6 +235,7 @@ export interface FileRouteTypes {
     | '/api/image'
     | '/api/tts'
     | '/_authenticated/chat/$id'
+    | '/_authenticated/games/benson-life'
     | '/_authenticated/games/dog-nono'
     | '/_authenticated/games/taaban'
     | '/_authenticated/chat/'
@@ -345,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGamesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/games/benson-life': {
+      id: '/_authenticated/games/benson-life'
+      path: '/games/benson-life'
+      fullPath: '/games/benson-life'
+      preLoaderRoute: typeof AuthenticatedGamesBensonLifeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/games/dog-nono': {
       id: '/_authenticated/games/dog-nono'
       path: '/games/dog-nono'
@@ -370,6 +390,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRewardsRoute: typeof AuthenticatedRewardsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedChatIdRoute: typeof AuthenticatedChatIdRoute
+  AuthenticatedGamesBensonLifeRoute: typeof AuthenticatedGamesBensonLifeRoute
   AuthenticatedGamesDogNonoRoute: typeof AuthenticatedGamesDogNonoRoute
   AuthenticatedGamesTaabanRoute: typeof AuthenticatedGamesTaabanRoute
   AuthenticatedChatIndexRoute: typeof AuthenticatedChatIndexRoute
@@ -384,6 +405,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRewardsRoute: AuthenticatedRewardsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedChatIdRoute: AuthenticatedChatIdRoute,
+  AuthenticatedGamesBensonLifeRoute: AuthenticatedGamesBensonLifeRoute,
   AuthenticatedGamesDogNonoRoute: AuthenticatedGamesDogNonoRoute,
   AuthenticatedGamesTaabanRoute: AuthenticatedGamesTaabanRoute,
   AuthenticatedChatIndexRoute: AuthenticatedChatIndexRoute,
