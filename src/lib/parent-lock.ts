@@ -18,16 +18,17 @@ async function derive(password: string, salt: Uint8Array) {
 }
 
 export const MIN_PASSWORD = 4;
-export const hasPassword = () => !!localStorage.getItem(PW_KEY);
+const scopedKey = (key: string, accountId?: string) => accountId ? `${key}:${accountId}` : key;
+export const hasPassword = (accountId?: string) => !!localStorage.getItem(scopedKey(PW_KEY, accountId));
 
-export async function setPassword(password: string) {
+export async function setPassword(password: string, accountId?: string) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  localStorage.setItem(PW_KEY, JSON.stringify({ salt: b64(salt), hash: await derive(password, salt) }));
+  localStorage.setItem(scopedKey(PW_KEY, accountId), JSON.stringify({ salt: b64(salt), hash: await derive(password, salt) }));
 }
 
-export async function checkPassword(password: string) {
+export async function checkPassword(password: string, accountId?: string) {
   try {
-  const raw = localStorage.getItem(PW_KEY);
+  const raw = localStorage.getItem(scopedKey(PW_KEY, accountId));
   if (!raw) return false;
   const { salt, hash } = JSON.parse(raw) as { salt: string; hash: string };
   return (await derive(password, unb64(salt))) === hash;
@@ -38,16 +39,16 @@ export const isUnlocked = () => sessionStorage.getItem(SESSION_KEY) === "1";
 export const markUnlocked = () => sessionStorage.setItem(SESSION_KEY, "1");
 export const lock = () => sessionStorage.removeItem(SESSION_KEY);
 
-function biometricRecord(): { id: string } | null {
+function biometricRecord(accountId?: string): { id: string; publicKey: string } | null {
   try {
-    const record = JSON.parse(localStorage.getItem(BIO_KEY) || "null");
-    return typeof record?.id === "string" ? record : null;
+    const record = JSON.parse(localStorage.getItem(scopedKey(BIO_KEY, accountId)) || "null");
+    return typeof record?.id === "string" && typeof record?.publicKey === "string" ? record : null;
   } catch {
     return null;
   }
 }
-export const hasBiometric = () => !!biometricRecord();
-export const removeBiometric = () => localStorage.removeItem(BIO_KEY);
+export const hasBiometric = (accountId?: string) => !!biometricRecord(accountId);
+export const removeBiometric = (accountId?: string) => localStorage.removeItem(scopedKey(BIO_KEY, accountId));
 
 export async function biometricSupported() {
   try {
@@ -63,8 +64,8 @@ export async function biometricSupported() {
 }
 
 // تسجيل بصمة الإصبع أو الوجه لولي الأمر
-export async function registerBiometric(label: string, password: string) {
-  if (!(await checkPassword(password))) throw new Error("Incorrect parent password");
+export async function registerBiometric(label: string, password: string, accountId?: string) {
+  if (!(await checkPassword(password, accountId))) throw new Error("Incorrect parent password");
   const challenge = crypto.getRandomValues(new Uint8Array(32));
   const cred = (await navigator.credentials.create({
     publicKey: {
@@ -73,7 +74,6 @@ export async function registerBiometric(label: string, password: string) {
       user: { id: crypto.getRandomValues(new Uint8Array(16)), name: label, displayName: label },
       pubKeyCredParams: [
         { type: "public-key", alg: -7 },
-        { type: "public-key", alg: -257 },
       ],
       authenticatorSelection: {
         authenticatorAttachment: "platform",
@@ -85,12 +85,15 @@ export async function registerBiometric(label: string, password: string) {
   })) as PublicKeyCredential | null;
 
   if (!cred) throw new Error("cancelled");
-  localStorage.setItem(BIO_KEY, JSON.stringify({ id: b64(cred.rawId) }));
+  const response = cred.response as AuthenticatorAttestationResponse;
+  const publicKey = response.getPublicKey?.();
+  if (!publicKey || response.getPublicKeyAlgorithm?.() !== -7) throw new Error("Unsupported credential");
+  localStorage.setItem(scopedKey(BIO_KEY, accountId), JSON.stringify({ id: b64(cred.rawId), publicKey: b64(publicKey) }));
 }
 
 // التحقق من بصمة الوجه أو الإصبع لفتح اللوحة
-export async function verifyBiometric() {
-  const record = biometricRecord();
+export async function verifyBiometric(accountId?: string) {
+  const record = biometricRecord(accountId);
   if (!record) return false;
   try {
     const challenge = crypto.getRandomValues(new Uint8Array(32));
@@ -105,7 +108,7 @@ export async function verifyBiometric() {
         timeout: 60000,
       },
     })) as PublicKeyCredential | null;
-    return !!res;
+    return !!res && await verifyParentAssertion(res, record, challenge, window.location.origin, window.location.hostname);
   } catch {
     return false;
   }

@@ -7,13 +7,22 @@ import { ShieldCheck, Clock, Trophy, Unlock, Baby } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/parent")({
   ssr: false,
-  component: () => (
-    <ParentLock>
-      <ParentDashboard />
-    </ParentLock>
-  ),
+  component: ParentPage,
+  head: () => ({ meta: [
+    { title: "AI chaptr — Parent dashboard" },
+    { name: "description", content: "Protected parent controls and child activity in AI chaptr." },
+    { property: "og:title", content: "AI chaptr — Parent dashboard" },
+    { property: "og:description", content: "Protected parent controls and child activity in AI chaptr." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
 
+
+function ParentPage() {
+  const { user } = Route.useRouteContext();
+  return <ParentLock key={user.id} accountId={user.id}><ParentDashboard /></ParentLock>;
+}
 
 type UsageRow = { session_date: string; seconds_used: number };
 type Unlocked = { item_key: string; unlocked_at: string };

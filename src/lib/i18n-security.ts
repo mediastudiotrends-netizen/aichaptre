@@ -1,5 +1,7 @@
 export const SECURITY_KEYS: Record<string, Record<string, string>> = {
   ar: {
+    biometric_fingerprint: "بصمة الإصبع",
+    biometric_face: "الوجه",
     languages_badge: "21 لغة",
     benson_life: "حياة بنسون",
     room_living: "الصالون",
@@ -37,6 +39,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "التحقق عبر WebAuthn: الجهاز يختار الوجه أو البصمة أو رمز الجهاز.",
   },
   en: {
+    biometric_fingerprint: "Fingerprint",
+    biometric_face: "Face ID",
     languages_badge: "21 languages",
     benson_life: "Benson's Life",
     room_living: "Living Room",
@@ -74,6 +78,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn verification: your device chooses face, fingerprint or device PIN.",
   },
   fr: {
+    biometric_fingerprint: "Empreinte",
+    biometric_face: "Face ID",
     languages_badge: "21 langues",
     benson_life: "La Vie de Benson",
     room_living: "Salon",
@@ -111,6 +117,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "Vérification WebAuthn : votre appareil choisit le visage, l'empreinte ou le code PIN.",
   },
   ru: {
+    biometric_fingerprint: "Отпечаток",
+    biometric_face: "Face ID",
     languages_badge: "21 язык",
     benson_life: "Жизнь Бенсона",
     room_living: "Гостиная",
@@ -148,6 +156,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: устройство само выбирает лицо, отпечаток или PIN.",
   },
   es: {
+    biometric_fingerprint: "Huella",
+    biometric_face: "Face ID",
     languages_badge: "21 idiomas",
     benson_life: "La Vida de Benson",
     room_living: "Sala",
@@ -185,6 +195,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "Verificación WebAuthn: el dispositivo elige cara, huella o PIN.",
   },
   de: {
+    biometric_fingerprint: "Fingerabdruck",
+    biometric_face: "Face ID",
     languages_badge: "21 Sprachen",
     benson_life: "Bensons Leben",
     room_living: "Wohnzimmer",
@@ -222,6 +234,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: Das Gerät wählt Gesicht, Fingerabdruck oder PIN.",
   },
   tr: {
+    biometric_fingerprint: "Parmak izi",
+    biometric_face: "Face ID",
     languages_badge: "21 Dil",
     benson_life: "Benson'un Hayatı",
     room_living: "Oturma Odası",
@@ -259,6 +273,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: Cihaz yüz, parmak izi veya PIN seçer.",
   },
   it: {
+    biometric_fingerprint: "Impronta",
+    biometric_face: "Face ID",
     languages_badge: "21 lingue",
     benson_life: "La Vita di Benson",
     room_living: "Salotto",
@@ -296,6 +312,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: il dispositivo sceglie volto, impronta o PIN.",
   },
   ro: {
+    biometric_fingerprint: "Amprentă",
+    biometric_face: "Face ID",
     languages_badge: "21 limbi",
     benson_life: "Viața lui Benson",
     room_living: "Sufragerie",
@@ -333,6 +351,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: dispozitivul alege fața, amprenta sau PIN-ul.",
   },
   uk: {
+    biometric_fingerprint: "Відбиток",
+    biometric_face: "Face ID",
     languages_badge: "21 мова",
     benson_life: "Життя Бенсона",
     room_living: "Вітальня",
@@ -370,6 +390,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: пристрій обирає обличчя, відбиток або PIN.",
   },
   zh: {
+    biometric_fingerprint: "指纹",
+    biometric_face: "面容 ID",
     languages_badge: "21种语言",
     benson_life: "本森的生活",
     room_living: "客厅",
@@ -407,6 +429,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn 验证：设备自行选择面容、指纹或 PIN。",
   },
   ja: {
+    biometric_fingerprint: "指紋認証",
+    biometric_face: "顔認証",
     languages_badge: "21言語",
     benson_life: "ベンソンの生活",
     room_living: "リビング",
@@ -444,6 +468,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: デバイスが顔、指紋、PINを選択します。",
   },
   ko: {
+    biometric_fingerprint: "지문",
+    biometric_face: "얼굴 인증",
     languages_badge: "21개 언어",
     benson_life: "벤슨의 하루",
     room_living: "거실",
@@ -481,6 +507,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn 인증: 기기에서 얼굴, 지문 또는 PIN을 선택합니다.",
   },
   kk: {
+    biometric_fingerprint: "Саусақ ізі",
+    biometric_face: "Бет тану",
     languages_badge: "21 тіл",
     benson_life: "Бенсонның өмірі",
     room_living: "Қонақ бөлме",
@@ -518,6 +546,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: құрылғы бетті, саусақ ізін немесе PIN кодын өзі таңдайды.",
   },
   mn: {
+    biometric_fingerprint: "Хурууны хээ",
+    biometric_face: "Царай таних",
     languages_badge: "21 хэл",
     benson_life: "Бенсоны амьдрал",
     room_living: "Зочны өрөө",
@@ -555,6 +585,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: төхөөрөмж нь нүүр, хурууны хээ эсвэл PIN сонгодог.",
   },
   bg: {
+    biometric_fingerprint: "Отпечатък",
+    biometric_face: "Face ID",
     languages_badge: "21 езика",
     benson_life: "Животът на Бенсън",
     room_living: "Дневна",
@@ -592,6 +624,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: устройството избира лице, отпечатък или PIN.",
   },
   vi: {
+    biometric_fingerprint: "Vân tay",
+    biometric_face: "Face ID",
     languages_badge: "21 ngôn ngữ",
     benson_life: "Cuộc sống của Benson",
     room_living: "Phòng khách",
@@ -629,6 +663,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "Xác minh WebAuthn: thiết bị tự chọn khuôn mặt, vân tay hoặc mã PIN.",
   },
   zgh: {
+    biometric_fingerprint: "ⵜⵉⴹⴰⴼ",
+    biometric_face: "ⵓⴷⵎ",
     languages_badge: "21 ⵜⵓⵜⵍⴰⵢⵉⵏ",
     benson_life: "ⵜⵓⴷⵔⵜ ⵏ ⴱⵉⵏⵙⵓⵏ",
     room_living: "ⴰⵙⴰⵍⵓⵏ",
@@ -666,6 +702,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: ⴰⵍⵍⴰⵍ ⴰⴷ ⵉⵙⵜⵉⵏ ⵓⴷⵎ ⵏⵖ ⵜⵉⴹⴰⴼ.",
   },
   fa: {
+    biometric_fingerprint: "اثر انگشت",
+    biometric_face: "تشخیص چهره",
     languages_badge: "۲۱ زبان",
     benson_life: "زندگی بنسون",
     room_living: "اتاق نشیمن",
@@ -703,6 +741,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: دستگاه چهره، اثر انگشت یا پین را انتخاب می‌کند.",
   },
   be: {
+    biometric_fingerprint: "Адбітак",
+    biometric_face: "Face ID",
     languages_badge: "21 мова",
     benson_life: "Жыццё Бэнсана",
     room_living: "Гасцёўня",
@@ -740,6 +780,8 @@ export const SECURITY_KEYS: Record<string, Record<string, string>> = {
     biometric_device_note: "WebAuthn: прылада сама выбірае твар, адбітак ці PIN.",
   },
   tg: {
+    biometric_fingerprint: "Изи ангушт",
+    biometric_face: "Шинохти рӯй",
     languages_badge: "21 забон",
     benson_life: "Ҳаёти Бенсон",
     room_living: "Меҳмонхона",

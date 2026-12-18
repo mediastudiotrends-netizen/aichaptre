@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Parent lock is device-local (src/lib/parent-lock.ts): PBKDF2 password hash + WebAuthn platform credential in localStorage; why: no server round-trip needed for a per-device lock.
+- Parent lock is device-local and account-scoped (src/lib/parent-lock.ts): PBKDF2 hash and verified WebAuthn credential in localStorage; unlock exists only for the mounted parent-page visit, so another account or a return visit cannot inherit access.
 - Translations: base languages in src/lib/i18n.tsx, extra languages and newer keys in src/lib/i18n-more.ts; missing keys fall back to English.
 - Guest mode uses anonymous Cloud sign-in; signing up while a guest upgrades the same account via updateUser so progress is kept.
 - Image policy uses shared deterministic checks plus fail-closed server semantic moderation before generation; authenticate callers so anonymous outside requests cannot spend app credits.
