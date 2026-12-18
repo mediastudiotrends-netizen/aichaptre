@@ -117,3 +117,10 @@ export const hasFaceId = () => !!localStorage.getItem(FACE_KEY);
 export const removeFaceId = () => localStorage.removeItem(FACE_KEY);
 export const saveFaceId = (data: string) => localStorage.setItem(FACE_KEY, data);
 export const getFaceId = () => localStorage.getItem(FACE_KEY);
+// إدارة التعرف على بصمة الإصبع محلياً
+const FINGERPRINT_KEY = "aic_parent_fingerprint";
+
+export const hasFingerprintId = () => !!localStorage.getItem(FINGERPRINT_KEY);
+export const removeFingerprintId = () => localStorage.removeItem(FINGERPRINT_KEY);
+export const saveFingerprintId = (data: string) => localStorage.setItem(FINGERPRINT_KEY, data);
+export const getFingerprintId = () => localStorage.getItem(FINGERPRINT_KEY);
