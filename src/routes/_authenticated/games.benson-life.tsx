@@ -100,8 +100,8 @@ function BensonLifeGame() {
     speechTimeoutRef.current = setTimeout(() => { setSpeechText(""); }, 4500);
 
     setTalking(true);
-    speak(text, "alloy", lang, () => { setTalking(false); }, () => { setTalking(false); });
-  };
+        speak(text, "alloy", lang).finally(() => { setTalking(false); });
+
 
   // Petting Benson (Talking Tom interaction)
   const handlePetBenson = () => {
