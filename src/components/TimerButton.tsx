@@ -206,8 +206,17 @@ export function TimerButton({ compact = false }: { compact?: boolean }) {
         <Clock className="h-4 w-4" /> {badgeLabel}
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-background/70 p-4 backdrop-blur-sm" dir={dir} onClick={() => setOpen(false)}>
+            {open && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-background/95 backdrop-blur-md p-4 sm:p-6 sm:items-center sm:justify-center overflow-y-auto"
+          dir={dir}
+          onClick={() => setOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="my-auto w-full max-w-md rounded-3xl border bg-card p-6 shadow-glow flex flex-col justify-between"
+          >
+ dir={dir} onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()} className="my-auto max-h-[88vh] w-full max-w-md overflow-y-auto rounded-3xl border bg-card p-6 shadow-glow">
             <div className="mb-5 flex items-start justify-between">
               <div className="flex items-center gap-3">
