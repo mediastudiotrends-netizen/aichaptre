@@ -70,7 +70,7 @@ function Games() {
                 <Ico className="h-9 w-9" />
               </div>
               <div className="mt-3 text-lg font-extrabold">
-                {g.key === "benson-life" ? "حياة بنسون / Benson's Life" : g.key === "dog-nono" ? "Dog nono" : t(g.nameKey)}
+                {t(g.nameKey)}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">{g.cost} {t("points")}</div>
               {isUnlocked && g.to ? (
