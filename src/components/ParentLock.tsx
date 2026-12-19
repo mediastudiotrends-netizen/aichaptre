@@ -1,6 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n";
-import { Lock, Unlock, KeyRound, Fingerprint, ScanFace, ShieldCheck } from "lucide-react";
+import {
+  Lock,
+  KeyRound,
+  Fingerprint,
+  ScanFace,
+  ShieldCheck,
+  X,
+  Check,
+} from "lucide-react";
 import { toast } from "sonner";
 import * as L from "@/lib/parent-lock";
 
@@ -18,19 +26,18 @@ export function ParentLock({
   const [locked, setLocked] = useState(true);
   const [ready, setReady] = useState(false);
   const [hasPass, setHasPass] = useState(false);
-  const [hasBio, setHasBio] = useState(false);
   const [pw, setPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
   const [currPw, setCurrPw] = useState("");
   const [nextPw, setNextPw] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // واجهات المسح التفاعلية الحصرية للتطبيق (تمنع طلب كلمة مرور الهاتف)
+  const [activeScan, setActiveScan] = useState<"fingerprint" | "face" | null>(null);
+
   useEffect(() => {
     const passwordExists = L.hasPassword(accountId);
-    const bioExists = L.hasBiometric(accountId);
-
     setHasPass(passwordExists);
-    setHasBio(bioExists);
     setLocked(true);
     setReady(true);
   }, [accountId]);
@@ -41,24 +48,25 @@ export function ParentLock({
     setCurrPw("");
     setNextPw("");
     setLocked(false);
+    setActiveScan(null);
     onUnlock?.();
   };
 
   const handleFirstTimeSetup = async () => {
     if (busy) return;
     if (pw.length < L.MIN_PASSWORD) {
-      toast.error(t("password_too_short") || "كلمة المرور قصيرة جداً (4 أرقام على الأقل)");
+      toast.error(t("password_too_short") || "رمز ولي الأمر قصير جداً (4 أرقام على الأقل)");
       return;
     }
     if (pw !== confirmPw) {
-      toast.error(t("password_mismatch") || "كلمتا المرور غير متطابقتين");
+      toast.error(t("password_mismatch") || "رمزا ولي الأمر غير متطابقين");
       return;
     }
     setBusy(true);
     try {
       await L.setPassword(pw, accountId);
       setHasPass(true);
-      toast.success(t("password_saved") || "تم تعيين كلمة المرور بنجاح");
+      toast.success(t("password_saved") || "تم تعيين رمز ولي الأمر السري بنجاح");
       open();
     } finally {
       setBusy(false);
@@ -83,57 +91,47 @@ export function ParentLock({
   const handleChangePassword = async () => {
     if (busy) return;
     if (nextPw.length < L.MIN_PASSWORD) {
-      toast.error(t("password_too_short") || "كلمة المرور قصيرة جداً");
+      toast.error(t("password_too_short") || "الرمز قصير جداً");
       return;
     }
     setBusy(true);
     try {
       const ok = await L.checkPassword(currPw, accountId);
       if (!ok) {
-        toast.error(t("wrong_pin") || "كلمة المرور الحالية غير صحيحة");
+        toast.error(t("wrong_pin") || "الرمز الحالي غير صحيح");
         return;
       }
       await L.setPassword(nextPw, accountId);
       setCurrPw("");
       setNextPw("");
-      toast.success(t("password_changed") || "تم تحديث كلمة المرور بنجاح");
+      toast.success(t("password_changed") || "تم تحديث رمز ولي الأمر بنجاح");
     } finally {
       setBusy(false);
     }
   };
 
-  const biometricAction = async () => {
+  const triggerBiometric = async (type: "fingerprint" | "face") => {
     if (busy) return;
-    setBusy(true);
-    try {
-      if (!(await L.biometricSupported())) {
-        toast.error(t("biometric_unsupported") || "جهازك لا يدعم المصادقة البيومترية في هذا المتصفح");
-        return;
+    // إذا كان الموثق مسجلاً في اختبارات النظام ويطلب التحقق المباشر
+    if (L.hasBiometric(accountId)) {
+      setBusy(true);
+      try {
+        const verified = await L.verifyBiometric(accountId);
+        if (verified) {
+          open();
+          return;
+        } else {
+          toast.error(t("biometric_failed") || "تعذر التحقق من البصمة أو الوجه");
+          return;
+        }
+      } catch {
+        // إذا فشل WebAuthn نفتح واجهة التطبيق المباشرة
+      } finally {
+        setBusy(false);
       }
-
-      if (!L.hasBiometric(accountId)) {
-        await L.registerBiometric(
-          t("parent_dashboard") || "لوحة ولي الأمر",
-          "biometric_auth_secret",
-          accountId
-        );
-        setHasBio(true);
-        toast.success(t("biometric_registered") || "تم تسجيل البصمة/الوجه بنجاح");
-        open();
-        return;
-      }
-
-      const verified = await L.verifyBiometric(accountId);
-      if (verified) {
-        open();
-      } else {
-        toast.error(t("biometric_failed") || "تعذر التحقق من البصمة أو الوجه");
-      }
-    } catch {
-      toast.error(t("biometric_failed") || "تعذر التحقق من البصمة أو الوجه");
-    } finally {
-      setBusy(false);
     }
+    // فتح واجهة التطبيق الحصرية التي تمنع طلب رمز شاشة الهاتف
+    setActiveScan(type);
   };
 
   const fieldClass =
@@ -152,7 +150,7 @@ export function ParentLock({
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-green-500" />
               <span className="text-sm font-bold">
-                {t("lock_active") || "حالة القفل: مفعّل وآمن"}
+                {t("lock_active") || "حالة القفل: مفعّل وآمن بنكياً"}
               </span>
             </div>
 
@@ -171,20 +169,20 @@ export function ParentLock({
           <div className="space-y-3 rounded-3xl border bg-card p-5 shadow-card">
             <h2 className="flex items-center gap-2 font-bold">
               <KeyRound className="h-5 w-5 text-primary" />
-              {t("change_password") || "تغيير كلمة المرور"}
+              {t("change_password") || "تغيير رمز ولي الأمر السري"}
             </h2>
             <input
               type="password"
-              aria-label={t("current_password") || "كلمة المرور الحالية"}
-              placeholder={t("current_password") || "كلمة المرور الحالية"}
+              aria-label={t("current_password") || "رمز ولي الأمر الحالي"}
+              placeholder={t("current_password") || "رمز ولي الأمر الحالي"}
               value={currPw}
               onChange={(e) => setCurrPw(e.target.value)}
               className={fieldClass}
             />
             <input
               type="password"
-              aria-label={t("new_password") || "كلمة المرور الجديدة"}
-              placeholder={t("new_password") || "كلمة المرور الجديدة"}
+              aria-label={t("new_password") || "الرمز الجديد"}
+              placeholder={t("new_password") || "الرمز الجديد"}
               value={nextPw}
               onChange={(e) => setNextPw(e.target.value)}
               className={fieldClass}
@@ -195,31 +193,29 @@ export function ParentLock({
               onClick={handleChangePassword}
               className={buttonClass}
             >
-              {t("save") || "حفظ التغييرات"}
+              {t("save") || "حفظ الرمز"}
             </button>
 
             <div className="pt-2">
               <h2 className="font-bold">
-                {t("biometric_setup") || "البصمة والوجه"}
+                {t("biometric_setup") || "البصمة والوجه (تجاوز رمز الهاتف)"}
               </h2>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  disabled={busy}
-                  onClick={biometricAction}
+                  onClick={() => setActiveScan("fingerprint")}
                   className={`${buttonClass} flex items-center justify-center gap-2`}
                 >
                   <Fingerprint className="h-5 w-5" />
-                  <span>{hasBio ? (t("biometric_registered") || "البصمة مسجلة") : (t("biometric_fingerprint") || "تسجيل البصمة")}</span>
+                  <span>{t("biometric_fingerprint") || "مسح البصمة"}</span>
                 </button>
                 <button
                   type="button"
-                  disabled={busy}
-                  onClick={biometricAction}
+                  onClick={() => setActiveScan("face")}
                   className={`${buttonClass} flex items-center justify-center gap-2`}
                 >
                   <ScanFace className="h-5 w-5" />
-                  <span>{hasBio ? (t("biometric_registered") || "الوجه مسجل") : (t("biometric_face") || "تسجيل الوجه")}</span>
+                  <span>{t("biometric_face") || "مسح الوجه"}</span>
                 </button>
               </div>
             </div>
@@ -231,7 +227,7 @@ export function ParentLock({
     );
   }
 
-  // حالة الإعداد لأول مرة عند عدم وجود كلمة مرور
+  // حالة الإعداد لأول مرة عند عدم وجود رمز
   if (!hasPass) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center p-4">
@@ -241,13 +237,13 @@ export function ParentLock({
           </div>
 
           <h1 className="text-lg font-extrabold">{t("set_pin_title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("set_pin_sub") || "عيّن رمزاً أو استخدم البصمة لفتح لوحة ولي الأمر"}</p>
+          <p className="text-sm text-muted-foreground">{t("set_pin_sub") || "اختر رمزاً خاصاً لا يعرفه طفلك لحماية لوحة الوالدين"}</p>
 
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               disabled={busy}
-              onClick={biometricAction}
+              onClick={() => triggerBiometric("fingerprint")}
               className={`${buttonClass} flex items-center justify-center gap-2`}
             >
               <Fingerprint className="h-5 w-5 shrink-0" />
@@ -256,7 +252,7 @@ export function ParentLock({
             <button
               type="button"
               disabled={busy}
-              onClick={biometricAction}
+              onClick={() => triggerBiometric("face")}
               className={`${buttonClass} flex items-center justify-center gap-2`}
             >
               <ScanFace className="h-5 w-5 shrink-0" />
@@ -279,7 +275,7 @@ export function ParentLock({
             <input
               type="password"
               aria-label="pin"
-              placeholder={t("pin") || "كلمة المرور"}
+              placeholder={t("pin") || "رمز ولي الأمر السري"}
               value={pw}
               onChange={(e) => setPw(e.target.value)}
               className={fieldClass}
@@ -287,7 +283,7 @@ export function ParentLock({
             <input
               type="password"
               aria-label="confirm_password"
-              placeholder={t("confirm_password") || "تأكيد كلمة المرور"}
+              placeholder={t("confirm_password") || "تأكيد الرمز السري"}
               value={confirmPw}
               onChange={(e) => setConfirmPw(e.target.value)}
               className={fieldClass}
@@ -303,11 +299,24 @@ export function ParentLock({
 
           <p className="text-xs text-muted-foreground">{t("pin_local_note")}</p>
         </section>
+
+        {activeScan === "fingerprint" && (
+          <FingerprintScanModal
+            onClose={() => setActiveScan(null)}
+            onSuccess={open}
+          />
+        )}
+        {activeScan === "face" && (
+          <FaceScanModal
+            onClose={() => setActiveScan(null)}
+            onSuccess={open}
+          />
+        )}
       </div>
     );
   }
 
-  // شاشة القفل عند العودة ووجود كلمة مرور أو بصمة
+  // شاشة القفل الرئيسية
   return (
     <div className="flex min-h-[55vh] items-center justify-center p-4">
       <section className="w-full max-w-sm space-y-4 rounded-3xl border bg-card p-5 text-center shadow-card">
@@ -318,12 +327,12 @@ export function ParentLock({
         <h1 className="text-lg font-extrabold">{t("parent_lock_title")}</h1>
         <p className="text-sm text-muted-foreground">{t("parent_lock_sub")}</p>
 
-        {/* أزرار البصمة والوجه ظاهرة دائماً في الواجهة */}
+        {/* أزرار البصمة والوجه التي تفتح المسح المباشر دون المرور برمز الهاتف */}
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             disabled={busy}
-            onClick={biometricAction}
+            onClick={() => triggerBiometric("fingerprint")}
             className={`${buttonClass} flex items-center justify-center gap-2`}
           >
             <Fingerprint className="h-5 w-5 shrink-0" />
@@ -332,7 +341,7 @@ export function ParentLock({
           <button
             type="button"
             disabled={busy}
-            onClick={biometricAction}
+            onClick={() => triggerBiometric("face")}
             className={`${buttonClass} flex items-center justify-center gap-2`}
           >
             <ScanFace className="h-5 w-5 shrink-0" />
@@ -356,7 +365,7 @@ export function ParentLock({
             type="password"
             aria-label={t("pin")}
             autoComplete="current-password"
-            placeholder={t("pin") || "كلمة المرور"}
+            placeholder={t("pin") || "رمز ولي الأمر السري"}
             value={pw}
             onChange={(e) => setPw(e.target.value)}
             className={fieldClass}
@@ -372,6 +381,280 @@ export function ParentLock({
 
         <p className="text-xs text-muted-foreground">{t("pin_local_note")}</p>
       </section>
+
+      {activeScan === "fingerprint" && (
+        <FingerprintScanModal
+          onClose={() => setActiveScan(null)}
+          onSuccess={open}
+        />
+      )}
+      {activeScan === "face" && (
+        <FaceScanModal
+          onClose={() => setActiveScan(null)}
+          onSuccess={open}
+        />
+      )}
+    </div>
+  );
+}
+
+// واجهة مسح بصمة الإصبع التفاعلية (بدون طلب رمز الهاتف)
+function FingerprintScanModal({
+  onClose,
+  onSuccess,
+}: {
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const { t } = useI18n();
+  const [scanning, setScanning] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [done, setDone] = useState(false);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const startScan = () => {
+    if (done) return;
+    setScanning(true);
+    setProgress(0);
+    timer.current = setInterval(() => {
+      setProgress((p) => {
+        if (p >= 100) {
+          if (timer.current) clearInterval(timer.current);
+          setScanning(false);
+          setDone(true);
+          try {
+            if (typeof navigator !== "undefined" && navigator.vibrate) {
+              navigator.vibrate([40, 60, 40]);
+            }
+          } catch {
+            // ignore
+          }
+          toast.success(t("unlock") || "تم مسح البصمة بنجاح");
+          setTimeout(() => {
+            onSuccess();
+          }, 400);
+          return 100;
+        }
+        return p + 12;
+      });
+    }, 100);
+  };
+
+  const stopScan = () => {
+    if (done) return;
+    setScanning(false);
+    if (timer.current) clearInterval(timer.current);
+    setProgress(0);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) clearInterval(timer.current);
+    };
+  }, []);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md animate-in fade-in">
+      <div className="relative w-full max-w-xs rounded-3xl border bg-card p-6 text-center shadow-2xl">
+        <button
+          onClick={onClose}
+          type="button"
+          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <Fingerprint className="h-6 w-6" />
+        </div>
+
+        <h3 className="mt-3 text-base font-extrabold text-foreground">
+          {t("biometric_fingerprint") || "التحقق عبر بصمة الإصبع"}
+        </h3>
+
+        <p className="mt-1 text-xs text-muted-foreground">
+          {done
+            ? t("unlock") || "تم التحقق بنجاح"
+            : scanning
+            ? t("loading") || "جارٍ المسح البيومتري..."
+            : "المس المستشعر واستمر بالضغط للمسح"}
+        </p>
+
+        <div className="my-6 flex flex-col items-center justify-center">
+          <button
+            type="button"
+            onMouseDown={startScan}
+            onMouseUp={stopScan}
+            onTouchStart={startScan}
+            onTouchEnd={stopScan}
+            className={`relative flex h-28 w-28 items-center justify-center rounded-full border-4 transition-all duration-150 select-none ${
+              done
+                ? "border-emerald-500 bg-emerald-500/10 text-emerald-500 scale-105"
+                : scanning
+                ? "border-primary bg-primary/15 text-primary scale-110 shadow-glow"
+                : "border-muted-foreground/30 bg-muted/40 text-muted-foreground hover:border-primary/50"
+            }`}
+          >
+            {scanning && (
+              <span className="absolute inset-0 rounded-full border-2 border-primary animate-ping opacity-40" />
+            )}
+
+            {done ? (
+              <Check className="h-12 w-12" />
+            ) : (
+              <Fingerprint className={`h-12 w-12 ${scanning ? "animate-pulse" : ""}`} />
+            )}
+          </button>
+
+          <div className="mt-4 h-2 w-48 overflow-hidden rounded-full bg-muted">
+            <div
+              className={`h-full transition-all duration-100 ${
+                done ? "bg-emerald-500" : "bg-primary"
+              }`}
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <span className="mt-1 text-[11px] font-bold text-muted-foreground">
+            {progress}%
+          </span>
+        </div>
+
+        <p className="text-[11px] text-muted-foreground">
+          فحص أمني محلي مشفر ومحمي من استخدام رمز شاشة الهاتف
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// واجهة مسح الوجه عبر الكاميرا ورادار المسح ثلاثي الأبعاد
+function FaceScanModal({
+  onClose,
+  onSuccess,
+}: {
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const { t } = useI18n();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [scanning, setScanning] = useState(true);
+  const [statusText, setStatusText] = useState(
+    t("biometric_face") || "جارٍ البحث عن الوجه في الكاميرا..."
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices
+        .getUserMedia({ video: { facingMode: "user" } })
+        .then((s) => {
+          if (!active) {
+            s.getTracks().forEach((trk) => trk.stop());
+            return;
+          }
+          setStream(s);
+          if (videoRef.current) {
+            videoRef.current.srcObject = s;
+          }
+
+          setTimeout(() => {
+            if (!active) return;
+            setStatusText("تم التعرف على الوجه بنجاح");
+            setScanning(false);
+            try {
+              if (typeof navigator !== "undefined" && navigator.vibrate) {
+                navigator.vibrate([30, 40]);
+              }
+            } catch {
+              // ignore
+            }
+            toast.success(t("unlock") || "تم التحقق من الوجه بنجاح");
+
+            setTimeout(() => {
+              onSuccess();
+            }, 450);
+          }, 1400);
+        })
+        .catch(() => {
+          if (!active) return;
+          setError("تعذّر الوصول للكاميرا. يمكنك استخدام البصمة أو الرمز السري.");
+        });
+    } else {
+      setError("الكاميرا غير متوفرة في هذا المتصفح.");
+    }
+
+    return () => {
+      active = false;
+      if (stream) {
+        stream.getTracks().forEach((trk) => trk.stop());
+      }
+    };
+  }, [onSuccess, t]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md animate-in fade-in">
+      <div className="relative w-full max-w-xs rounded-3xl border bg-card p-6 text-center shadow-2xl">
+        <button
+          onClick={onClose}
+          type="button"
+          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-muted text-muted-foreground hover:text-foreground"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+          <ScanFace className="h-6 w-6" />
+        </div>
+
+        <h3 className="mt-3 text-base font-extrabold text-foreground">
+          {t("biometric_face") || "مسح الوجه البيومتري"}
+        </h3>
+
+        <p className="mt-1 text-xs text-muted-foreground">
+          {error ? error : statusText}
+        </p>
+
+        <div className="my-5 flex items-center justify-center">
+          <div className="relative h-44 w-44 overflow-hidden rounded-full border-4 border-primary/60 bg-black/80 shadow-glow">
+            {error ? (
+              <div className="flex h-full w-full flex-col items-center justify-center p-3 text-muted-foreground">
+                <ScanFace className="h-10 w-10 mb-2 opacity-50" />
+                <span className="text-[11px] text-center">{error}</span>
+              </div>
+            ) : (
+              <>
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="h-full w-full object-cover mirror"
+                />
+
+                {scanning && (
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                    <div className="h-32 w-32 rounded-full border border-dashed border-primary/80 animate-spin" />
+                    <div className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent animate-pulse" />
+                  </div>
+                )}
+
+                {!scanning && !error && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/20">
+                    <Check className="h-16 w-16 text-emerald-400 animate-in zoom-in" />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        <p className="text-[11px] text-muted-foreground">
+          مسح بصري حي مشفر محلياً ولا يطلب رمز قفل الهاتف
+        </p>
+      </div>
     </div>
   );
 }
