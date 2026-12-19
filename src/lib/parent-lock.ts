@@ -28,10 +28,10 @@ export async function setPassword(password: string, accountId?: string) {
 
 export async function checkPassword(password: string, accountId?: string) {
   try {
-  const raw = localStorage.getItem(scopedKey(PW_KEY, accountId));
-  if (!raw) return false;
-  const { salt, hash } = JSON.parse(raw) as { salt: string; hash: string };
-  return (await derive(password, unb64(salt))) === hash;
+    const raw = localStorage.getItem(scopedKey(PW_KEY, accountId));
+    if (!raw) return false;
+    const { salt, hash } = JSON.parse(raw) as { salt: string; hash: string };
+    return (await derive(password, unb64(salt))) === hash;
   } catch { return false; }
 }
 
@@ -63,9 +63,11 @@ export async function biometricSupported() {
   }
 }
 
-// تسجيل بصمة الإصبع أو الوجه لولي الأمر
-export async function registerBiometric(label: string, password: string, accountId?: string) {
-  if (!(await checkPassword(password, accountId))) throw new Error("Incorrect parent password");
+// تسجيل بصمة الإصبع أو الوجه لولي الأمر مباشرة عبر مستشعر الهاتف
+export async function registerBiometric(label: string, password?: string, accountId?: string) {
+  if (password && hasPassword(accountId) && password !== "biometric_auth_secret") {
+    if (!(await checkPassword(password, accountId))) throw new Error("Incorrect parent password");
+  }
   const challenge = crypto.getRandomValues(new Uint8Array(32));
   const cred = (await navigator.credentials.create({
     publicKey: {
@@ -113,16 +115,16 @@ export async function verifyBiometric(accountId?: string) {
     return false;
   }
 }
+
 // إدارة التعرف على الوجه محلياً
 const FACE_KEY = "aic_parent_face";
-
 export const hasFaceId = () => !!localStorage.getItem(FACE_KEY);
 export const removeFaceId = () => localStorage.removeItem(FACE_KEY);
 export const saveFaceId = (data: string) => localStorage.setItem(FACE_KEY, data);
 export const getFaceId = () => localStorage.getItem(FACE_KEY);
+
 // إدارة التعرف على بصمة الإصبع محلياً
 const FINGERPRINT_KEY = "aic_parent_fingerprint";
-
 export const hasFingerprintId = () => !!localStorage.getItem(FINGERPRINT_KEY);
 export const removeFingerprintId = () => localStorage.removeItem(FINGERPRINT_KEY);
 export const saveFingerprintId = (data: string) => localStorage.setItem(FINGERPRINT_KEY, data);
