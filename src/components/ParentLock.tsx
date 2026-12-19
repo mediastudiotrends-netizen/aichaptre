@@ -14,58 +14,55 @@ export function ParentLock({
   children?: React.ReactNode;
 }) {
   const { t } = useI18n();
-  const storageKey = `parent_lock_active_${accountId || "default"}`;
 
-  const [isEnabled, setIsEnabled] = useState(false);
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState(true);
   const [ready, setReady] = useState(false);
   const [hasPass, setHasPass] = useState(false);
   const [hasBio, setHasBio] = useState(false);
   const [pw, setPw] = useState("");
-  const [next, setNext] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [currPw, setCurrPw] = useState("");
+  const [nextPw, setNextPw] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const passwordExists = L.hasPassword(accountId);
     const bioExists = L.hasBiometric(accountId);
-    const activeState = localStorage.getItem(storageKey) === "true";
 
     setHasPass(passwordExists);
     setHasBio(bioExists);
-    setIsEnabled(activeState);
-
-    if ((passwordExists || bioExists) && activeState) {
-      setLocked(true);
-    } else {
-      setLocked(false);
-      onUnlock?.();
-    }
+    setLocked(true);
     setReady(true);
-  }, [accountId, storageKey]);
+  }, [accountId]);
 
   const open = () => {
     setPw("");
+    setConfirmPw("");
+    setCurrPw("");
+    setNextPw("");
     setLocked(false);
     onUnlock?.();
   };
 
-  const handleEnableLock = () => {
-    if (!hasPass && !hasBio) {
-      toast.error("يرجى تعيين كلمة مرور أو تسجيل البصمة/الوجه أولاً");
+  const handleFirstTimeSetup = async () => {
+    if (busy) return;
+    if (pw.length < L.MIN_PASSWORD) {
+      toast.error(t("password_too_short") || "كلمة المرور قصيرة جداً (4 أرقام على الأقل)");
       return;
     }
-    localStorage.setItem(storageKey, "true");
-    setIsEnabled(true);
-    setLocked(true);
-    setPw("");
-    setNext("");
-    toast.success("تم تفعيل قفل الوالدين");
-  };
-
-  const handleDisableLock = () => {
-    localStorage.setItem(storageKey, "false");
-    setIsEnabled(false);
-    toast.success("تم إيقاف القفل");
+    if (pw !== confirmPw) {
+      toast.error(t("password_mismatch") || "كلمتا المرور غير متطابقتين");
+      return;
+    }
+    setBusy(true);
+    try {
+      await L.setPassword(pw, accountId);
+      setHasPass(true);
+      toast.success(t("password_saved") || "تم تعيين كلمة المرور بنجاح");
+      open();
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handlePasswordSubmit = async () => {
@@ -83,26 +80,23 @@ export function ParentLock({
     }
   };
 
-  const handleSetOrChangePassword = async () => {
+  const handleChangePassword = async () => {
     if (busy) return;
-    if (next.length < L.MIN_PASSWORD) {
+    if (nextPw.length < L.MIN_PASSWORD) {
       toast.error(t("password_too_short") || "كلمة المرور قصيرة جداً");
       return;
     }
     setBusy(true);
     try {
-      if (hasPass) {
-        const ok = await L.checkPassword(pw, accountId);
-        if (!ok) {
-          toast.error(t("wrong_pin") || "رمز غير صحيح");
-          return;
-        }
+      const ok = await L.checkPassword(currPw, accountId);
+      if (!ok) {
+        toast.error(t("wrong_pin") || "كلمة المرور الحالية غير صحيحة");
+        return;
       }
-      await L.setPassword(next, accountId);
-      setHasPass(true);
-      setPw("");
-      setNext("");
-      toast.success("تم حفظ كلمة المرور. اضغط على (تفعيل القفل الآن) لتشغيله");
+      await L.setPassword(nextPw, accountId);
+      setCurrPw("");
+      setNextPw("");
+      toast.success(t("password_changed") || "تم تحديث كلمة المرور بنجاح");
     } finally {
       setBusy(false);
     }
@@ -113,19 +107,19 @@ export function ParentLock({
     setBusy(true);
     try {
       if (!(await L.biometricSupported())) {
-        toast.error(t("biometric_unsupported") || "جهازك لا يدعم المصادقة البيومترية");
+        toast.error(t("biometric_unsupported") || "جهازك لا يدعم المصادقة البيومترية في هذا المتصفح");
         return;
       }
 
       if (!L.hasBiometric(accountId)) {
-        const fallbackSecret = pw || "biometric_auth_secret";
         await L.registerBiometric(
           t("parent_dashboard") || "لوحة ولي الأمر",
-          fallbackSecret,
+          "biometric_auth_secret",
           accountId
         );
         setHasBio(true);
-        toast.success("تم تسجيل البصمة/الوجه بنجاح! اضغط على (تفعيل القفل الآن) لتشغيله");
+        toast.success(t("biometric_registered") || "تم تسجيل البصمة/الوجه بنجاح");
+        open();
         return;
       }
 
@@ -149,93 +143,64 @@ export function ParentLock({
 
   if (!ready) return <p className="p-6 text-center">{t("loading")}</p>;
 
+  // لوحة التحكم المفتوحة لولي الأمر
   if (!locked) {
     return (
       <div>
         <section className="mx-auto max-w-4xl space-y-4 px-4 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border bg-card p-4 shadow-card">
             <div className="flex items-center gap-2">
-              <ShieldCheck
-                className={`h-5 w-5 ${isEnabled ? "text-green-500" : "text-muted-foreground"}`}
-              />
+              <ShieldCheck className="h-5 w-5 text-green-500" />
               <span className="text-sm font-bold">
-                {isEnabled ? "حالة القفل: مفعّل" : "حالة القفل: غير مفعّل"}
+                {t("lock_active") || "حالة القفل: مفعّل وآمن"}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              {(hasPass || hasBio) && !isEnabled && (
-                <button
-                  type="button"
-                  onClick={handleEnableLock}
-                  className={`${buttonClass} flex items-center gap-2`}
-                >
-                  <Lock className="h-4 w-4" /> تفعيل القفل الآن
-                </button>
-              )}
-
-              {isEnabled && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLocked(true);
-                      setPw("");
-                      setNext("");
-                    }}
-                    className={`${buttonClass} flex items-center gap-2`}
-                  >
-                    <Lock className="h-4 w-4" /> {t("lock_again") || "قفل اللوحة مجدداً"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDisableLock}
-                    className="min-h-11 rounded-2xl border px-4 py-3 text-sm font-bold text-destructive hover:bg-destructive/10"
-                  >
-                    <Unlock className="inline h-4 w-4 ml-1" /> إيقاف التفعيل
-                  </button>
-                </>
-              )}
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setLocked(true);
+                setPw("");
+              }}
+              className={`${buttonClass} flex items-center gap-2`}
+            >
+              <Lock className="h-4 w-4" /> {t("lock_again") || "قفل اللوحة مجدداً"}
+            </button>
           </div>
 
           <div className="space-y-3 rounded-3xl border bg-card p-5 shadow-card">
             <h2 className="flex items-center gap-2 font-bold">
               <KeyRound className="h-5 w-5 text-primary" />
-              {hasPass
-                ? t("change_password") || "تغيير كلمة المرور"
-                : t("set_pin_title") || "تعيين كلمة مرور (اختياري)"}
+              {t("change_password") || "تغيير كلمة المرور"}
             </h2>
-            {hasPass && (
-              <input
-                type="password"
-                aria-label={t("current_password") || "كلمة المرور الحالية"}
-                placeholder={t("current_password") || "كلمة المرور الحالية"}
-                value={pw}
-                onChange={(e) => setPw(e.target.value)}
-                className={fieldClass}
-              />
-            )}
+            <input
+              type="password"
+              aria-label={t("current_password") || "كلمة المرور الحالية"}
+              placeholder={t("current_password") || "كلمة المرور الحالية"}
+              value={currPw}
+              onChange={(e) => setCurrPw(e.target.value)}
+              className={fieldClass}
+            />
             <input
               type="password"
               aria-label={t("new_password") || "كلمة المرور الجديدة"}
               placeholder={t("new_password") || "كلمة المرور الجديدة"}
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
+              value={nextPw}
+              onChange={(e) => setNextPw(e.target.value)}
               className={fieldClass}
             />
             <button
               type="button"
-              disabled={busy || (hasPass && !pw) || !next}
-              onClick={handleSetOrChangePassword}
+              disabled={busy || !currPw || !nextPw}
+              onClick={handleChangePassword}
               className={buttonClass}
             >
-              {t("save") || "حفظ"}
+              {t("save") || "حفظ التغييرات"}
             </button>
 
             <div className="pt-2">
               <h2 className="font-bold">
-                {t("biometric_setup") || "إعدادات البصمة والوجه (مباشر بدون كلمة مرور)"}
+                {t("biometric_setup") || "البصمة والوجه"}
               </h2>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button
@@ -245,7 +210,7 @@ export function ParentLock({
                   className={`${buttonClass} flex items-center justify-center gap-2`}
                 >
                   <Fingerprint className="h-5 w-5" />
-                  <span>{hasBio ? "البصمة مسجلة ✓" : t("biometric_fingerprint") || "تسجيل البصمة"}</span>
+                  <span>{hasBio ? (t("biometric_registered") || "البصمة مسجلة") : (t("biometric_fingerprint") || "تسجيل البصمة")}</span>
                 </button>
                 <button
                   type="button"
@@ -254,7 +219,7 @@ export function ParentLock({
                   className={`${buttonClass} flex items-center justify-center gap-2`}
                 >
                   <ScanFace className="h-5 w-5" />
-                  <span>{hasBio ? "الوجه مسجل ✓" : t("biometric_face") || "تسجيل الوجه"}</span>
+                  <span>{hasBio ? (t("biometric_registered") || "الوجه مسجل") : (t("biometric_face") || "تسجيل الوجه")}</span>
                 </button>
               </div>
             </div>
@@ -266,6 +231,83 @@ export function ParentLock({
     );
   }
 
+  // حالة الإعداد لأول مرة عند عدم وجود كلمة مرور
+  if (!hasPass) {
+    return (
+      <div className="flex min-h-[55vh] items-center justify-center p-4">
+        <section className="w-full max-w-sm space-y-4 rounded-3xl border bg-card p-5 text-center shadow-card">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <Lock className="h-7 w-7" />
+          </div>
+
+          <h1 className="text-lg font-extrabold">{t("set_pin_title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("set_pin_sub") || "عيّن رمزاً أو استخدم البصمة لفتح لوحة ولي الأمر"}</p>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={biometricAction}
+              className={`${buttonClass} flex items-center justify-center gap-2`}
+            >
+              <Fingerprint className="h-5 w-5 shrink-0" />
+              <span>{t("biometric_fingerprint")}</span>
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={biometricAction}
+              className={`${buttonClass} flex items-center justify-center gap-2`}
+            >
+              <ScanFace className="h-5 w-5 shrink-0" />
+              <span>{t("biometric_face")}</span>
+            </button>
+          </div>
+
+          <div className="relative my-2">
+            <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
+            <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-2 text-muted-foreground">{t("or") || "أو"}</span></div>
+          </div>
+
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleFirstTimeSetup();
+            }}
+          >
+            <input
+              type="password"
+              aria-label="pin"
+              placeholder={t("pin") || "كلمة المرور"}
+              value={pw}
+              onChange={(e) => setPw(e.target.value)}
+              className={fieldClass}
+            />
+            <input
+              type="password"
+              aria-label="confirm_password"
+              placeholder={t("confirm_password") || "تأكيد كلمة المرور"}
+              value={confirmPw}
+              onChange={(e) => setConfirmPw(e.target.value)}
+              className={fieldClass}
+            />
+            <button
+              disabled={busy || !pw || !confirmPw}
+              type="submit"
+              className={`${buttonClass} w-full`}
+            >
+              {t("save")}
+            </button>
+          </form>
+
+          <p className="text-xs text-muted-foreground">{t("pin_local_note")}</p>
+        </section>
+      </div>
+    );
+  }
+
+  // شاشة القفل عند العودة ووجود كلمة مرور أو بصمة
   return (
     <div className="flex min-h-[55vh] items-center justify-center p-4">
       <section className="w-full max-w-sm space-y-4 rounded-3xl border bg-card p-5 text-center shadow-card">
@@ -276,55 +318,58 @@ export function ParentLock({
         <h1 className="text-lg font-extrabold">{t("parent_lock_title")}</h1>
         <p className="text-sm text-muted-foreground">{t("parent_lock_sub")}</p>
 
-        {hasPass && (
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void handlePasswordSubmit();
-            }}
+        {/* أزرار البصمة والوجه ظاهرة دائماً في الواجهة */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={biometricAction}
+            className={`${buttonClass} flex items-center justify-center gap-2`}
           >
-            <input
-              type="password"
-              aria-label={t("pin")}
-              autoComplete="current-password"
-              placeholder={t("pin") || "كلمة المرور"}
-              value={pw}
-              onChange={(e) => setPw(e.target.value)}
-              className={fieldClass}
-            />
-            <button
-              disabled={busy || !pw}
-              type="submit"
-              className={`${buttonClass} w-full`}
-            >
-              {t("unlock")}
-            </button>
-          </form>
-        )}
+            <Fingerprint className="h-5 w-5 shrink-0" />
+            <span>{t("biometric_fingerprint")}</span>
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={biometricAction}
+            className={`${buttonClass} flex items-center justify-center gap-2`}
+          >
+            <ScanFace className="h-5 w-5 shrink-0" />
+            <span>{t("biometric_face")}</span>
+          </button>
+        </div>
 
-        {hasBio && (
-          <div className={`grid grid-cols-2 gap-2 ${hasPass ? "pt-2 border-t" : ""}`}>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={biometricAction}
-              className={`${buttonClass} flex items-center justify-center gap-2`}
-            >
-              <Fingerprint className="h-5 w-5 shrink-0" />
-              {t("biometric_fingerprint") || "بصمة الإصبع"}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={biometricAction}
-              className={`${buttonClass} flex items-center justify-center gap-2`}
-            >
-              <ScanFace className="h-5 w-5 shrink-0" />
-              {t("biometric_face") || "مسح الوجه"}
-            </button>
-          </div>
-        )}
+        <div className="relative my-2">
+          <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
+          <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-2 text-muted-foreground">{t("or") || "أو"}</span></div>
+        </div>
+
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handlePasswordSubmit();
+          }}
+        >
+          <input
+            type="password"
+            aria-label={t("pin")}
+            autoComplete="current-password"
+            placeholder={t("pin") || "كلمة المرور"}
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            className={fieldClass}
+          />
+          <button
+            disabled={busy || !pw}
+            type="submit"
+            className={`${buttonClass} w-full`}
+          >
+            {t("unlock")}
+          </button>
+        </form>
+
         <p className="text-xs text-muted-foreground">{t("pin_local_note")}</p>
       </section>
     </div>
