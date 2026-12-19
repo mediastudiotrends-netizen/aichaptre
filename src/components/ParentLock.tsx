@@ -303,28 +303,30 @@ export function ParentLock({
           </form>
         )}
 
-{hasBio && (
-<div className={grid grid-cols-2 gap-2 ${hasPass ? "pt-2 border-t" : ""}}>
-<button
-type="button"
-disabled={busy}
-onClick={biometricAction}
-className={${buttonClass} flex items-center justify-center gap-2}
->
-
-{t("biometric_fingerprint") || "بصمة الإصبع"}
-
-<button
-type="button"
-disabled={busy}
-onClick={biometricAction}
-className={${buttonClass} flex items-center justify-center gap-2}
->
-
-{t("biometric_face") || "مسح الوجه"}
-
-
-)}
-{t("pin_local_note")}
-);
-  }
+        {hasBio && (
+          <div className={`grid grid-cols-2 gap-2 ${hasPass ? "pt-2 border-t" : ""}`}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={biometricAction}
+              className={`${buttonClass} flex items-center justify-center gap-2`}
+            >
+              <Fingerprint className="h-5 w-5 shrink-0" />
+              {t("biometric_fingerprint") || "بصمة الإصبع"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={biometricAction}
+              className={`${buttonClass} flex items-center justify-center gap-2`}
+            >
+              <ScanFace className="h-5 w-5 shrink-0" />
+              {t("biometric_face") || "مسح الوجه"}
+            </button>
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">{t("pin_local_note")}</p>
+      </section>
+    </div>
+  );
+}
