@@ -1,12 +1,6 @@
 import { useState, useEffect } from "react";
 import { useI18n } from "@/lib/i18n";
-import {
-  Lock,
-  KeyRound,
-  Fingerprint,
-  ScanFace,
-  ShieldCheck,
-} from "lucide-react";
+import { Lock, KeyRound, Fingerprint, ScanFace, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import * as L from "@/lib/parent-lock";
 
@@ -24,20 +18,20 @@ export function ParentLock({
   const [locked, setLocked] = useState(true);
   const [ready, setReady] = useState(false);
   const [hasPass, setHasPass] = useState(false);
+  const [hasBio, setHasBio] = useState(false);
+  const [bioSupported, setBioSupported] = useState(false);
   const [pw, setPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
   const [currPw, setCurrPw] = useState("");
   const [nextPw, setNextPw] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const [hasBio, setHasBio] = useState(false);
-
   useEffect(() => {
-    const passwordExists = L.hasPassword(accountId);
-    setHasPass(passwordExists);
+    setHasPass(L.hasPassword(accountId));
     setHasBio(L.hasBiometric(accountId));
     setLocked(true);
     setReady(true);
+    void L.biometricSupported().then(setBioSupported);
   }, [accountId]);
 
   const open = () => {
@@ -46,7 +40,6 @@ export function ParentLock({
     setCurrPw("");
     setNextPw("");
     setLocked(false);
-
     onUnlock?.();
   };
 
@@ -108,47 +101,62 @@ export function ParentLock({
     }
   };
 
-  const triggerBiometric = async (_type: "fingerprint" | "face") => {
+  const handleRegisterBiometric = async (label: string) => {
     if (busy) return;
-    if (!L.hasBiometric(accountId)) { toast.error(t("device_not_enrolled")); return; }
     setBusy(true);
     try {
-      if (await L.verifyBiometric(accountId)) open();
-      else toast.error(t("biometric_failed"));
-    } catch { toast.error(t("biometric_failed")); }
-    finally { setBusy(false); }
+      await L.registerBiometric(label, undefined, accountId);
+      setHasBio(true);
+      toast.success(t("saved") || "تم تسجيل البصمة/الوجه بنجاح");
+    } catch {
+      toast.error(t("biometric_failed") || "تعذّر التسجيل على هذا الجهاز");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const enroll = async () => {
-    if (busy) return;
+  const handleVerifyBiometric = async () => {
+    if (busy || !hasBio) return;
     setBusy(true);
     try {
-      await L.registerBiometric("AI chaptr parent", currPw, accountId);
-      setHasBio(true); setCurrPw(""); toast.success(t("device_enrolled"));
-    } catch { toast.error(t("device_enroll_failed")); }
-    finally { setBusy(false); }
+      const ok = await L.verifyBiometric(accountId);
+      if (ok) {
+        open();
+      } else {
+        toast.error(t("biometric_failed") || "تعذّر التحقق، استخدم رمز ولي الأمر");
+      }
+    } catch {
+      toast.error(t("biometric_failed") || "تعذّر التحقق، استخدم رمز ولي الأمر");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemoveBiometric = () => {
+    L.removeBiometric(accountId);
+    setHasBio(false);
+    toast.success(t("saved") || "تمت إزالة البصمة/الوجه");
   };
 
   const fieldClass =
-    "w-full min-w-0 rounded-2xl border bg-background px-4 py-3 text-sm outline-hidden focus:ring-2 focus:ring-primary/30";
+    "w-full min-w-0 rounded-2xl border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30";
   const buttonClass =
     "min-h-11 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition hover:opacity-95 disabled:opacity-50";
 
   if (!ready) return <p className="p-6 text-center">{t("loading")}</p>;
 
-  // لوحة التحكم المفتوحة لولي الأمر
+  // اللوحة بعد فتحها من ولي الأمر
   if (!locked) {
     return (
       <div>
         <section className="mx-auto max-w-4xl space-y-4 px-4 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border bg-card p-4 shadow-card">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-green-500" />
+              <ShieldCheck className="h-5 w-5 text-primary" />
               <span className="text-sm font-bold">
-                {t("parent_verified")}
+                {t("lock_active") || "القفل مفعّل وآمن"}
               </span>
             </div>
-
             <button
               type="button"
               onClick={() => {
@@ -157,14 +165,15 @@ export function ParentLock({
               }}
               className={`${buttonClass} flex items-center gap-2`}
             >
-              <Lock className="h-4 w-4" /> {t("lock_again") || "قفل اللوحة مجدداً"}
+              <Lock className="h-4 w-4" />
+              <span>{t("lock_again") || "قفل اللوحة مجدداً"}</span>
             </button>
           </div>
 
           <div className="space-y-3 rounded-3xl border bg-card p-5 shadow-card">
             <h2 className="flex items-center gap-2 font-bold">
               <KeyRound className="h-5 w-5 text-primary" />
-              {t("change_password") || "تغيير رمز ولي الأمر السري"}
+              <span>{t("change_password") || "تغيير رمز ولي الأمر السري"}</span>
             </h2>
             <input
               type="password"
@@ -185,18 +194,49 @@ export function ParentLock({
             <button
               type="button"
               disabled={busy || !currPw || !nextPw}
-              onClick={handleChangePassword}
+              onClick={() => void handleChangePassword()}
               className={buttonClass}
             >
-              {t("save") || "حفظ الرمز"}
+              {t("save")}
             </button>
 
-            <div className="space-y-3 pt-2">
-              <h2 className="font-bold">{t("biometric_setup")}</h2>
-              <p className="text-xs text-muted-foreground">{t("device_verification_note")}</p>
-              <button type="button" disabled={busy || !currPw} onClick={enroll} className={buttonClass}>{t("device_enroll")}</button>
-              {hasBio && <button type="button" disabled={busy} onClick={() => { L.removeBiometric(accountId); setHasBio(false); }} className="ms-2 rounded-xl border px-4 py-3 text-sm">{t("device_remove")}</button>}
-            </div>
+            {bioSupported && (
+              <div className="space-y-3 border-t pt-4">
+                <h2 className="font-bold">
+                  {t("biometric_setup") || "تفعيل البصمة أو الوجه الحقيقي للجهاز"}
+                </h2>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleRegisterBiometric("fingerprint")}
+                    className={`${buttonClass} flex items-center justify-center gap-2`}
+                  >
+                    <Fingerprint className="h-5 w-5" />
+                    <span>{t("biometric_fingerprint")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleRegisterBiometric("face")}
+                    className={`${buttonClass} flex items-center justify-center gap-2`}
+                  >
+                    <ScanFace className="h-5 w-5" />
+                    <span>{t("biometric_face")}</span>
+                  </button>
+                </div>
+                {hasBio && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveBiometric}
+                    className="flex min-h-11 items-center gap-2 rounded-2xl border px-4 py-2 text-sm font-bold text-destructive hover:bg-muted"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>{t("biometric_remove") || "إزالة البصمة المسجلة"}</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </section>
 
@@ -205,7 +245,7 @@ export function ParentLock({
     );
   }
 
-  // حالة الإعداد لأول مرة عند عدم وجود رمز
+  // الإعداد لأول مرة
   if (!hasPass) {
     return (
       <div className="flex min-h-[55vh] items-center justify-center p-4">
@@ -213,36 +253,10 @@ export function ParentLock({
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <Lock className="h-7 w-7" />
           </div>
-
           <h1 className="text-lg font-extrabold">{t("set_pin_title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("set_pin_sub") || "اختر رمزاً خاصاً لا يعرفه طفلك لحماية لوحة الوالدين"}</p>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => triggerBiometric("fingerprint")}
-              className={`${buttonClass} flex items-center justify-center gap-2`}
-            >
-              <Fingerprint className="h-5 w-5 shrink-0" />
-              <span>{t("biometric_fingerprint")}</span>
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => triggerBiometric("face")}
-              className={`${buttonClass} flex items-center justify-center gap-2`}
-            >
-              <ScanFace className="h-5 w-5 shrink-0" />
-              <span>{t("biometric_face")}</span>
-            </button>
-          </div>
-
-          <div className="relative my-2">
-            <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
-            <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-2 text-muted-foreground">{t("or") || "أو"}</span></div>
-          </div>
-
+          <p className="text-sm text-muted-foreground">
+            {t("set_pin_sub") || "اختر رمزاً خاصاً لا يعرفه طفلك لحماية لوحة الوالدين"}
+          </p>
           <form
             className="space-y-3"
             onSubmit={(e) => {
@@ -274,7 +288,6 @@ export function ParentLock({
               {t("save")}
             </button>
           </form>
-
           <p className="text-xs text-muted-foreground">{t("pin_local_note")}</p>
         </section>
       </div>
@@ -288,36 +301,41 @@ export function ParentLock({
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
           <Lock className="h-7 w-7" />
         </div>
-
         <h1 className="text-lg font-extrabold">{t("parent_lock_title")}</h1>
         <p className="text-sm text-muted-foreground">{t("parent_lock_sub")}</p>
 
-        <p className="text-xs text-muted-foreground">{t("device_verification_note")}</p>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => triggerBiometric("fingerprint")}
-            className={`${buttonClass} flex items-center justify-center gap-2`}
-          >
-            <Fingerprint className="h-5 w-5 shrink-0" />
-            <span>{t("biometric_fingerprint")}</span>
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => triggerBiometric("face")}
-            className={`${buttonClass} flex items-center justify-center gap-2`}
-          >
-            <ScanFace className="h-5 w-5 shrink-0" />
-            <span>{t("biometric_face")}</span>
-          </button>
-        </div>
-
-        <div className="relative my-2">
-          <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
-          <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-2 text-muted-foreground">{t("or") || "أو"}</span></div>
-        </div>
+        {hasBio && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleVerifyBiometric()}
+                className={`${buttonClass} flex items-center justify-center gap-2`}
+              >
+                <Fingerprint className="h-5 w-5 shrink-0" />
+                <span>{t("biometric_fingerprint")}</span>
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleVerifyBiometric()}
+                className={`${buttonClass} flex items-center justify-center gap-2`}
+              >
+                <ScanFace className="h-5 w-5 shrink-0" />
+                <span>{t("biometric_face")}</span>
+              </button>
+            </div>
+            <div className="relative my-2">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">{t("or") || "أو"}</span>
+              </div>
+            </div>
+          </>
+        )}
 
         <form
           className="space-y-3"
@@ -349,4 +367,3 @@ export function ParentLock({
     </div>
   );
 }
-
