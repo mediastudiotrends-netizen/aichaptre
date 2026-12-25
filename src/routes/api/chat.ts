@@ -7,9 +7,13 @@ export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const body = (await request.json()) as Body;
-        if (!Array.isArray(body.messages) || body.messages.length === 0) return new Response("Bad request", { status: 400 });
-        const messages = body.messages.slice(-16).filter((m) => m.role === "user" || m.role === "assistant");
+        const { imageCallerAuthorized } = await import("@/lib/image-generation.server");
+        if (!(await imageCallerAuthorized(request))) return new Response("Sign in required", { status: 401 });
+        const body = (await request.json().catch(() => null)) as Body;
+        if (!body || !Array.isArray(body.messages) || body.messages.length === 0) return new Response("Bad request", { status: 400 });
+        if (body.messages.length > 100 || JSON.stringify(body).length > 100000) return new Response("Bad request", { status: 400 });
+        const messages = body.messages.slice(-16).filter((m) => m && (m.role === "user" || m.role === "assistant") && (typeof m.content === "string" || Array.isArray(m.content)));
+        if (!messages.length) return new Response("Bad request", { status: 400 });
         const res = await fetch(`${AI_GATEWAY_URL}/chat/completions`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${requireAiKey()}` },

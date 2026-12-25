@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 // Benson voice helper.
 // Priority: the browser's built-in speech engine (starts instantly, works offline),
 // falling back to /api/tts when the browser has no speech engine.
@@ -80,9 +81,10 @@ export async function speak(text: string, voice = "alloy", lang?: string): Promi
   currentController = controller;
   let res: Response;
   try {
+    const { data: { session } } = await supabase.auth.getSession();
     res = await fetch("/api/tts", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` },
       body: JSON.stringify({ text: clean.slice(0, 2000), voice }),
       signal: controller.signal,
     });

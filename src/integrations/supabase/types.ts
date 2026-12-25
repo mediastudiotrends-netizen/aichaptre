@@ -39,6 +39,34 @@ export type Database = {
         }
         Relationships: []
       }
+      learning_lessons: {
+        Row: {
+          id: string
+          language: string
+          lesson: NonNullable<Json>
+          topic: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          language: string
+          lesson?: NonNullable<Json>
+          topic: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          language?: string
+          lesson?: NonNullable<Json>
+          topic?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           attachment_type: string | null

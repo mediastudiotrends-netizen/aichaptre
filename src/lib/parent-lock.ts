@@ -65,9 +65,10 @@ export async function biometricSupported() {
 
 // تسجيل بصمة الإصبع أو الوجه لولي الأمر مباشرة عبر مستشعر الهاتف
 export async function registerBiometric(label: string, password?: string, accountId?: string) {
-  if (password && hasPassword(accountId) && password !== "biometric_auth_secret") {
-    if (!(await checkPassword(password, accountId))) throw new Error("Incorrect parent password");
+  if (!password || !hasPassword(accountId) || !(await checkPassword(password, accountId))) {
+    throw new Error("Incorrect parent password");
   }
+  if (!(await biometricSupported())) throw new Error("Unsupported credential");
   const challenge = crypto.getRandomValues(new Uint8Array(32));
   const cred = (await navigator.credentials.create({
     publicKey: {
@@ -88,6 +89,11 @@ export async function registerBiometric(label: string, password?: string, accoun
 
   if (!cred) throw new Error("cancelled");
   const response = cred.response as AuthenticatorAttestationResponse;
+  const client = JSON.parse(new TextDecoder().decode(response.clientDataJSON));
+  if (client.type !== "webauthn.create" || client.challenge !== b64(challenge) || client.origin !== window.location.origin || client.crossOrigin === true) throw new Error("Invalid credential");
+  const auth = new Uint8Array(response.getAuthenticatorData());
+  const rpHash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(window.location.hostname)));
+  if (auth.length < 37 || (auth[32] & 0x05) !== 0x05 || !rpHash.every((v, i) => v === auth[i])) throw new Error("Invalid credential");
   const publicKey = response.getPublicKey?.();
   if (!publicKey || response.getPublicKeyAlgorithm?.() !== -7) throw new Error("Unsupported credential");
   localStorage.setItem(scopedKey(BIO_KEY, accountId), JSON.stringify({ id: b64(cred.rawId), publicKey: b64(publicKey) }));
@@ -116,16 +122,3 @@ export async function verifyBiometric(accountId?: string) {
   }
 }
 
-// إدارة التعرف على الوجه محلياً
-const FACE_KEY = "aic_parent_face";
-export const hasFaceId = () => !!localStorage.getItem(FACE_KEY);
-export const removeFaceId = () => localStorage.removeItem(FACE_KEY);
-export const saveFaceId = (data: string) => localStorage.setItem(FACE_KEY, data);
-export const getFaceId = () => localStorage.getItem(FACE_KEY);
-
-// إدارة التعرف على بصمة الإصبع محلياً
-const FINGERPRINT_KEY = "aic_parent_fingerprint";
-export const hasFingerprintId = () => !!localStorage.getItem(FINGERPRINT_KEY);
-export const removeFingerprintId = () => localStorage.removeItem(FINGERPRINT_KEY);
-export const saveFingerprintId = (data: string) => localStorage.setItem(FINGERPRINT_KEY, data);
-export const getFingerprintId = () => localStorage.getItem(FINGERPRINT_KEY);
