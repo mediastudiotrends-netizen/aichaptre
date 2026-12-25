@@ -5,11 +5,8 @@ export const Route = createFileRoute("/api/tts")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { imageCallerAuthorized } = await import("@/lib/image-generation.server");
-        if (!(await imageCallerAuthorized(request))) return new Response("Sign in required", { status: 401 });
-        const body = await request.json().catch(() => null);
-        const { text, voice } = body ?? {};
-        if (typeof text !== "string" || !text.trim() || text.length > 2000 || (voice !== undefined && typeof voice !== "string")) return new Response("bad input", { status: 400 });
+        const { text, voice } = (await request.json()) as { text: string; voice?: string };
+        if (!text || text.length > 2000) return new Response("bad input", { status: 400 });
         const key = requireAiKey();
         const res = await fetch(`${AI_GATEWAY_URL}/audio/speech`, {
           method: "POST",

@@ -26,7 +26,7 @@ export async function verifyParentAssertion(credential: PublicKeyCredential, rec
     if (encodeCredential(credential.rawId) !== record.id) return false;
     const response = credential.response as AuthenticatorAssertionResponse;
     const client = JSON.parse(new TextDecoder().decode(response.clientDataJSON));
-    if (client.type !== "webauthn.get" || client.challenge !== encodeCredential(challenge) || client.origin !== origin || client.crossOrigin === true) return false;
+    if (client.type !== "webauthn.get" || client.challenge !== encodeCredential(challenge) || client.origin !== origin) return false;
     const auth = bytes(response.authenticatorData);
     if (auth.length < 37 || (auth[32] & 0x05) !== 0x05) return false;
     const rpHash = bytes(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(hostname)));

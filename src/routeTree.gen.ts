@@ -20,7 +20,6 @@ import { Route as AuthenticatedRewardsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiImageRouteImport } from './routes/api/image'
-import { Route as ApiLearnRouteImport } from './routes/api/learn'
 import { Route as ApiTtsRouteImport } from './routes/api/tts'
 import { Route as AuthenticatedChatIndexRouteImport } from './routes/_authenticated/chat.index'
 import { Route as AuthenticatedChatIdRouteImport } from './routes/_authenticated/chat.$id'
@@ -84,11 +83,6 @@ const ApiImageRoute = ApiImageRouteImport.update({
   path: '/api/image',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiLearnRoute = ApiLearnRouteImport.update({
-  id: '/api/learn',
-  path: '/api/learn',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiTtsRoute = ApiTtsRouteImport.update({
   id: '/api/tts',
   path: '/api/tts',
@@ -139,7 +133,6 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/image': typeof ApiImageRoute
-  '/api/learn': typeof ApiLearnRoute
   '/api/tts': typeof ApiTtsRoute
   '/chat/$id': typeof AuthenticatedChatIdRoute
   '/games/benson-life': typeof AuthenticatedGamesBensonLifeRoute
@@ -159,7 +152,6 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/image': typeof ApiImageRoute
-  '/api/learn': typeof ApiLearnRoute
   '/api/tts': typeof ApiTtsRoute
   '/chat/$id': typeof AuthenticatedChatIdRoute
   '/games/benson-life': typeof AuthenticatedGamesBensonLifeRoute
@@ -181,7 +173,6 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/image': typeof ApiImageRoute
-  '/api/learn': typeof ApiLearnRoute
   '/api/tts': typeof ApiTtsRoute
   '/_authenticated/chat/$id': typeof AuthenticatedChatIdRoute
   '/_authenticated/games/benson-life': typeof AuthenticatedGamesBensonLifeRoute
@@ -203,7 +194,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/chat'
     | '/api/image'
-    | '/api/learn'
     | '/api/tts'
     | '/chat/$id'
     | '/games/benson-life'
@@ -223,7 +213,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/chat'
     | '/api/image'
-    | '/api/learn'
     | '/api/tts'
     | '/chat/$id'
     | '/games/benson-life'
@@ -244,7 +233,6 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/api/chat'
     | '/api/image'
-    | '/api/learn'
     | '/api/tts'
     | '/_authenticated/chat/$id'
     | '/_authenticated/games/benson-life'
@@ -260,7 +248,6 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiImageRoute: typeof ApiImageRoute
-  ApiLearnRoute: typeof ApiLearnRoute
   ApiTtsRoute: typeof ApiTtsRoute
 }
 
@@ -341,13 +328,6 @@ declare module '@tanstack/react-router' {
       path: '/api/image'
       fullPath: '/api/image'
       preLoaderRoute: typeof ApiImageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/learn': {
-      id: '/api/learn'
-      path: '/api/learn'
-      fullPath: '/api/learn'
-      preLoaderRoute: typeof ApiLearnRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/tts': {
@@ -441,7 +421,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ApiChatRoute: ApiChatRoute,
   ApiImageRoute: ApiImageRoute,
-  ApiLearnRoute: ApiLearnRoute,
   ApiTtsRoute: ApiTtsRoute,
 }
 export const routeTree = rootRouteImport

@@ -69,9 +69,8 @@ function ChatRoom() {
           ],
         };
       }
-      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch("/api/chat", {
-        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token ?? ""}` },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: history, childName: profile.child_name, age: profile.child_age, lang, speed: profile.speed_mode }),
       });
       if (!res.ok || !res.body) throw new Error(await res.text());

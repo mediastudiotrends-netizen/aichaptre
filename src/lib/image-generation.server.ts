@@ -22,13 +22,10 @@ export async function imagePromptAllowed(prompt: string) {
     text: { format: { type: "json_schema", name: "image_safety", strict: true, schema: { type: "object", properties: { allowed: { type: "boolean" } }, required: ["allowed"], additionalProperties: false } } },
   });
   let output = "";
-  let completed = false;
   for await (const event of stream) {
     if (event.type === "response.output_text.delta") output += event.delta;
-    if (event.type === "response.completed") completed = true;
-    if (event.type === "response.refusal.delta") return false;
   }
-  return completed && JSON.parse(output).allowed === true;
+  return JSON.parse(output).allowed === true;
 }
 
 export async function drawSafeImage(prompt: string, hd = false) {
